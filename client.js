@@ -309,7 +309,10 @@ window.__ModuleLoader__.load({
 .rd-root *, .rd-root *::before, .rd-root *::after { box-sizing: border-box; }
 .rd-root h2, .rd-root h3, .rd-root h4, .rd-root p { margin: 0; }
 .rd-root ul { margin: 0; padding: 0; list-style: none; }
-.rd-root button, .rd-root input, .rd-root select, .rd-root textarea { font: inherit; color: inherit; }
+/* Keep this reset below component-class specificity. A .rd-root button rule
+   outranked .rd-btn-primary and replaced its explicit foreground with the
+   root label color, which is white-on-white in the dark theme. */
+.rd-root :where(button, input, select, textarea) { font: inherit; color: inherit; }
 .rd-root :focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
 .rd-root a { color: var(--dsw-alias-label-primary); }
 .rd-shell { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
