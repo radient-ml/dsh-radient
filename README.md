@@ -1,7 +1,8 @@
 # Radient for DeepSeek Harness
 
-A DeepSeek Harness (DSH) plugin for Radient: account, plan, credits and usage at a glance; Radient's hosted MCP
-tools; Agent Hub skills; Voice Lock dictation through the DSH speech service.
+A **DeepSeek Harness (DSH) plugin** for Radient — the plugin for **Team Bridge, Vault, Guard, Agent Hub, Voice Lock speech-to-text (STT), Radient Pass account, credits and settings**. It adds the Radient settings section to DeepSeek Harness: sign in to your Radient account, review plan, credits and 30-day usage, connect Radient's hosted MCP tools, browse and auto-update Agent Hub skills, and use Radient Voice Lock as the DSH dictation provider.
+
+Looking for a **DeepSeek Harness plugin for Radient**, **Team Bridge**, **Agent Hub**, **Voice Lock**, **speech-to-text / dictation**, or **Radient's hosted MCP**? This is it. Search terms: DeepSeek Harness plugin, DSH plugin, Radient plugin, Team Bridge, Vault, Guard, Agent Hub, Voice Lock, voice input, STT, speech-to-text, MCP, OAuth, settings.
 
 Source-available — **not open source**. Free to use for noncommercial purposes. Commercial use requires a
 commercial licence from Radient. See [License](#license).
@@ -14,6 +15,16 @@ commercial licence from Radient. See [License](#license).
 2. Enable the **Radient** row. The client half adds **Settings → Radient**.
 3. Open **Settings → Radient** and sign in.
 
+For a non-Desktop profile, the CLI path is:
+
+```sh
+git clone https://github.com/radient-ml/dsh-radient.git
+cd dsh-radient
+dsh plugin --profile web add .
+```
+
+The Desktop profile is managed by the app; use its **Plugins → Add plugin** action above. The package is not on npm yet, so install by path rather than by the package name.
+
 DSH `^0.3.0-rc.5` is required (the settings slot, speech provider registry and connection fetch routes are
 release-candidate seams; the host isolates them behind `src/` adapters). The plugin activates even if optional
 DSH services are absent; those capabilities report "unavailable" rather than failing activation.
@@ -24,7 +35,7 @@ The bundle inserts one host row with non-secret settings:
 
 | Field | Default | Range | Meaning |
 |---|---|---|---|
-| `hubPollMinutes` | 30 | 5–1440 | How often subscribed Agent Hub skills are checked while the host runs |
+| `hubPollMinutes` | 30 | 5–1440 | How often links with **Update automatically** on are checked while the host runs |
 | `speechTimeoutMs` | 120000 | 10000–600000 | Timeout for Voice Lock requests and transcriptions |
 
 There is **no API-origin setting**. The API origin is a fixed constant (`https://api.radienthq.com`); making it
@@ -55,7 +66,7 @@ unaffected. **Disconnect** removes the local MCP grant; a server-side revocation
 - **Account**: selected organization, memberships and plan summary, credits (total and held), 30-day usage,
   trial eligibility, and Console links for billing, team, MCP and usage. When an owner or admin is eligible,
   **Start free 30-day Team trial** opens your organization's Team page in Radient Console, which owns the Terms
-  confirmation. The host also exposes an owner-only `POST /api/radient/trial/start` route with the same
+  confirmation. The host also exposes an owner-principal-only `POST /api/radient/trial/start` route with the same
   eligibility and terms checks; the settings UI does not call it. The route is not exposed as an agent tool.
 - **Tools**: whitelisted MCP scopes (Team Bridge read/write/manage, Vault read, Guard read, Agent Hub read/write,
   account usage read; never deletes/crossing/integrations/guard write), on-demand tool loading, live status from
@@ -168,7 +179,7 @@ sign-in are QA steps performed outside this suite.
   settings card.
 - **Trial start** is not a settings form or an agent tool: **Start free 30-day Team trial** opens your
   organization's Team page in Radient Console, which owns the Terms confirmation. The host also exposes the
-  owner-only `POST /api/radient/trial/start` route with the same eligibility and terms checks; the settings UI
+  owner-principal-only `POST /api/radient/trial/start` route with the same eligibility and terms checks; the settings UI
   does not call it.
 - DSH is at a release candidate: speech, settings slot, MCP manager and connection fetch are internal seams.
   Pin `engines.dsh` and re-check on rc bumps.
