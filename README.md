@@ -140,7 +140,7 @@ node --test test/*.test.js test/*.test.mjs
 node scripts/check.mjs        # syntax, manifest/locale JSON, dead-state/TODO scan, route/scope invariants
 ```
 
-Current run: `npm test` → 70 tests, 69 pass, 1 skipped (the optional storage-domain schema test
+Current run: `npm test` → 72 tests, 71 pass, 1 skipped (the optional storage-domain schema test
 skips when the two runtime dependencies are not installed in this checkout) and `node scripts/check.mjs`
 passes. In a throwaway `npm install` of the declared `zod@4.6.6` and
 `@deepseek-ai/dsh-storage-domain@0.3.0-rc.5`, all four store tests pass, including the real-domain schema
@@ -178,5 +178,9 @@ sign-in are QA steps performed outside this suite.
 This repository is **source-available, not OSI open source**. It is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may use, study, modify and share it for noncommercial purposes. Commercial use, including offering it as a paid or monetized product or service, requires a separate written agreement with Radient. Radient reserves its commercialization rights.
 
 Required Notice: Copyright 2026 Radient (https://radienthq.com)
+
+## Governance
+
+The integration and its v1 scope are recorded in the Radient RFC register: [RFC: Radient for DeepSeek Harness — native settings, tools, Agent Hub and Voice Lock](https://app.notion.com/p/43ff0efb926681bca956e987bbeba17a).
 
 The Radient name and marks, and the DeepSeek Harness name, are not granted by the licence; no endorsement is implied. Commercial licensing contact: contact@radienthq.com.

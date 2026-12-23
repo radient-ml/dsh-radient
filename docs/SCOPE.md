@@ -15,7 +15,7 @@ This document records why the plugin has this shape. It was written before relea
 
 Radient deliberately separates credential classes:
 
-1. **Radient Login User OAuth** — access/refresh tokens for `/v1/*` REST. Needed for `/v1/me`, plan/credits/usage, private organization Hub data, Voice Lock biometric endpoints and hub publish. It is a PKCE S256 native client; agent-server PR #853 seeds it as first-party client `dsh-radient` (`internal/repositories/oauth_client_migration.go`), and that PR is still open at this head.
+1. **Radient Login User OAuth** — access/refresh tokens for `/v1/*` REST. Needed for `/v1/me`, plan/credits/usage, private organization Hub data, Voice Lock biometric endpoints and hub publish. It is a PKCE S256 native client; agent-server PR #853 merged the seed for first-party client `dsh-radient` (`internal/repositories/oauth_client_migration.go`), and the production OAuth preflight verified it after deployment.
 2. **Hosted MCP OAuth** — scoped access to `https://api.radienthq.com/mcp`. DSH's `ctx.mcpManager` owns this grant, its DCR client, refresh and storage (`mcp-client/radient`). These tokens are rejected on `/v1/*` by Radient.
 
 The plugin does not merge or launder the two. Signing in to the account and authorizing tools are separate, explicit steps; the UI says so. Both can be ended separately.

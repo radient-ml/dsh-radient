@@ -354,6 +354,21 @@ test('auth signout revokes, deletes the record and reports whether tools remain 
   }
 })
 
+test('auth signout stops the Hub background sync timers', async () => {
+  const created = await createHost()
+  try {
+    created.host.startBackgroundSync()
+    assert.ok(created.host.pollTimer)
+    assert.ok(created.host.initialSyncTimer)
+    const res = await call(created.host, 'auth/signout', { body: {} })
+    assert.equal(res.status, 200)
+    assert.equal(created.host.pollTimer, null)
+    assert.equal(created.host.initialSyncTimer, null)
+  } finally {
+    await created.cleanup()
+  }
+})
+
 test('state is token-free and reflects cached signed-in account only after /me', async () => {
   const created = await createHost({ fetchImpl: overviewFetch })
   try {

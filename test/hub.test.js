@@ -24,6 +24,7 @@ test('Hub path validation refuses traversal, absolute, drive, NUL and control ch
   for (const bad of [
     '', '../SKILL.md', 'a/../../b', '/abs/SKILL.md', 'C:\\skill.md', 'C:/skill.md', 'a/./b',
     'a//b', 'a/NUL', 'a/\u0000b', 'dir/', ' lead', 'trail ', 'con.txt', 'aux', 'a'.repeat(400),
+    'a./b', 'a.../b', 'references/guide.md.',
   ]) {
     assert.ok(hubPathProblem(bad), JSON.stringify(bad))
   }
