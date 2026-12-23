@@ -140,7 +140,7 @@ node --test test/*.test.js test/*.test.mjs
 node scripts/check.mjs        # syntax, manifest/locale JSON, dead-state/TODO scan, route/scope invariants
 ```
 
-Current run: `npm test` → 72 tests, 71 pass, 1 skipped (the optional storage-domain schema test
+Current run: `npm test` → 73 tests, 72 pass, 1 skipped (the optional storage-domain schema test
 skips when the two runtime dependencies are not installed in this checkout) and `node scripts/check.mjs`
 passes. In a throwaway `npm install` of the declared `zod@4.6.6` and
 `@deepseek-ai/dsh-storage-domain@0.3.0-rc.5`, all four store tests pass, including the real-domain schema

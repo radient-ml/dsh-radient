@@ -50,5 +50,7 @@ export async function apply(ctx, config) {
     })
   })
 
-  host.startBackgroundSync()
+  // Don't arm the Hub poller while signed out. Sign-in arms it once, and
+  // sign-out / an invalid refresh stops it again.
+  if (host.signedIn) host.startBackgroundSync()
 }

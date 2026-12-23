@@ -235,7 +235,7 @@ test('required user-facing states have keyed copy in the dictionary', () => {
   assert.ok(!Object.hasOwn(en, 'hub.publish'), 'publish UI copy must not ship without a publish endpoint')
   // Sign-out leaves the separate tools grant connected unless the checkbox is
   // ticked. The dialog must not tell the user that tools stop by default.
-  assert.match(en['account.signOut.body'], /unless you tick the box below, they stay connected/i)
-  assert.match(en['hub.caution'], /invoked by your agent automatically/i)
-  assert.match(en['hub.caution'], /Subscribed updates can change the instructions/i)
+  assert.match(en['account.signOut.body'], /unless you check the box below, they stay connected/i)
+  assert.match(en['hub.cautionSkill'], /invoked by your agent automatically/i)
+  assert.match(en['hub.cautionSkill'], /Auto-updates can change the instructions/i)
 })

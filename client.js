@@ -2726,7 +2726,7 @@ window.__ModuleLoader__.load({
           ),
           h('p', { className: 'rd-small' }, metaParts.join(' · ')),
           description ? h('p', { className: 'rd-body' }, description) : h('p', { className: 'rd-small' }, t('hub.detail.noDescription')),
-          h(Notice, { t: t, tone: 'warn' }, h('span', { className: 'rd-body' }, t('hub.caution')))
+          h(Notice, { t: t, tone: 'warn' }, h('span', { className: 'rd-body' }, t(isSkill ? 'hub.cautionSkill' : 'hub.caution')))
         ),
         h('section', { className: 'rd-group' },
           h('h4', { className: 'rd-group-title' }, t('hub.detail.files', { n: files.length })),
@@ -4186,7 +4186,7 @@ window.__ModuleLoader__.load({
       "account.role.admin": "Admin",
       "account.role.member": "Member",
       "account.role.owner": "Owner",
-      "account.signOut.body": "Signing out ends your Radient sign-in on this device. Agent Hub and Voice Lock settings will be unavailable until you sign in again. Radient tools are separate: unless you tick the box below, they stay connected.",
+      "account.signOut.body": "Signing out ends your Radient sign-in on this device. Agent Hub and Voice Lock settings will be unavailable until you sign in again. Radient tools are separate: unless you check the box below, they stay connected.",
       "account.signOut.body2": "Pulled Agent Hub items and your DSH preferences stay on this device. Voice Lock profiles stay in your Radient account.",
       "account.signOut.cancel": "Cancel",
       "account.signOut.confirm": "Sign out",
@@ -4213,7 +4213,8 @@ window.__ModuleLoader__.load({
       "hub.browse": "Browse",
       "hub.browseButton": "Browse Agent Hub",
       "hub.bundleUnsupported": "Bundles aren't supported in DeepSeek Harness yet.",
-      "hub.caution": "Agent Hub content is written by Radient users. A skill's instructions can be invoked by your agent automatically and can ask it to use tools or read files. Subscribed updates can change the instructions without another review. Review before you install.",
+      "hub.caution": "Agent Hub content is written by Radient users. Review it before you use it.",
+      "hub.cautionSkill": "Agent Hub skills are written by Radient users. A skill's instructions can be invoked by your agent automatically and can ask it to use tools or read files. Auto-updates can change the instructions without another review. Review before you install.",
       "hub.clearFilters": "Clear filters",
       "hub.detail.back": "Back to Agent Hub",
       "hub.detail.by": "by {authors}",
