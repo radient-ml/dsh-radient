@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-label="Radient">
+  <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M18 4.5 29.4 11v14L18 31.5 6.6 25V11Z"/>
+    <path d="M18 11.2 23.2 14v6.2L18 23.2 12.8 20.2V14Z"/>
+    <path d="M18 4.5V11.2M29.4 11 23.2 14M6.6 11 12.8 14M18 23.2v8.3M12.8 20.2 6.6 25M23.2 20.2 29.4 25"/>
+  </g>
+  <circle cx="18" cy="17.2" r="1.7" fill="currentColor"/>
+</svg>

@@ -1,11 +1,182 @@
 # Radient for DeepSeek Harness
 
-A DeepSeek Harness (DSH) plugin that brings Radient into the harness: account and plan at a glance, Radient tools through Hosted MCP, Agent Hub skills, and Voice Lock dictation.
+A DeepSeek Harness (DSH) plugin for Radient: account, plan, credits and usage at a glance; Radient's hosted MCP
+tools; Agent Hub skills; Voice Lock dictation through the DSH speech service.
 
-This repository is being prepared. The implementation, installation instructions, architecture notes, and testing evidence will follow in the first feature pull request.
+Source-available — **not open source**. Free to use for noncommercial purposes. Commercial use requires a
+commercial licence from Radient. See [License](#license).
+
+## Install
+
+1. Open **Plugins → Add plugin** in DeepSeek Harness and point it at this local checkout directory. The package
+   `@radient-ml/dsh-radient` is not published to npm yet, so there is no published-package install option at
+   this head.
+2. Enable the **Radient** row. The client half adds **Settings → Radient**.
+3. Open **Settings → Radient** and sign in.
+
+DSH `^0.3.0-rc.5` is required (the settings slot, speech provider registry and connection fetch routes are
+release-candidate seams; the host isolates them behind `src/` adapters). The plugin activates even if optional
+DSH services are absent; those capabilities report "unavailable" rather than failing activation.
+
+### Configuration
+
+The bundle inserts one host row with non-secret settings:
+
+| Field | Default | Range | Meaning |
+|---|---|---|---|
+| `hubPollMinutes` | 30 | 5–1440 | How often subscribed Agent Hub skills are checked while the host runs |
+| `speechTimeoutMs` | 120000 | 10000–600000 | Timeout for Voice Lock requests and transcriptions |
+
+There is **no API-origin setting**. The API origin is a fixed constant (`https://api.radienthq.com`); making it
+configurable would create a token-phishing surface. For local testing only, process environment variables can
+override the API/console origins, OAuth endpoints and client id: `RADIENT_DSH_API_ORIGIN`,
+`RADIENT_DSH_CONSOLE_ORIGIN`, `RADIENT_DSH_AUTHORIZE_URL`, `RADIENT_DSH_TOKEN_URL`, `RADIENT_DSH_REVOKE_URL`,
+`RADIENT_DSH_CLIENT_ID`. Production uses client id `dsh-radient` ("Radient for DeepSeek Harness") with the
+loopback redirect `<dsh web origin>/callback`.
+
+## Sign-in, two consents
+
+**Radient account** (Sign in with Radient) is a host-owned OAuth 2.0 Authorization Code + PKCE (S256) flow with a
+256-bit state, 10-minute single-use attempt and a temporary callback listener matching the exact loopback origin
+and `/callback`. The authorization code is exchanged server-side and the token is stored only in DSH's
+credentials record `dsh-radient/account`. The browser never receives an access or refresh token. The account
+grant is used for plan/credits/usage, the Team trial, Hub reads/installs and Voice Lock.
+
+**Radient tools** is a separate Hosted MCP OAuth grant, owned by DSH's MCP manager, for the single server named
+`radient` (`https://api.radienthq.com/mcp`). Choose tool groups (Team Bridge, Vault, Guard, Agent Hub, account
+usage); the plugin requests only the whitelisted scopes for those groups plus `mcp:read`, always as an explicit
+scope string. Connecting is never automatic on sign-in: the user sees the scopes and clicks Connect, which opens
+the console authorization page. Changing the scope selection requires a new authorization; the account sign-in is
+unaffected. **Disconnect** removes the local MCP grant; a server-side revocation is done in the Radient console
+(MCP → Connected assistants).
+
+## Features
+
+- **Account**: selected organization, memberships and plan summary, credits (total and held), 30-day usage,
+  trial eligibility, and Console links for billing, team, MCP and usage. When an owner or admin is eligible,
+  **Start free 30-day Team trial** opens your organization's Team page in Radient Console, which owns the Terms
+  confirmation. The host also exposes an owner-only `POST /api/radient/trial/start` route with the same
+  eligibility and terms checks; the settings UI does not call it. The route is not exposed as an agent tool.
+- **Tools**: whitelisted MCP scopes (Team Bridge read/write/manage, Vault read, Guard read, Agent Hub read/write,
+  account usage read; never deletes/crossing/integrations/guard write), on-demand tool loading, live status from
+  DSH's MCP manager, authorization start/cancel, disconnect. Tool availability still depends on the organization's
+  MCP policy and the user's role.
+- **Agent Hub**: browse/search agents, skills and teams in the public Hub and in organizations the signed-in user
+  belongs to (server-enforced plan/role 403s are surfaced as stable codes). Installed **skills** are copied to
+  `<dsh-home>/data/dsh-radient/hub/skills/<kebab-name>/` after validating every relative path and enforcing
+  200 files / 1 MiB per file / 5 MiB total, with staging + atomic rename. The plugin registers a low-priority
+  `ctx.skills.registerProvider` (`radient-hub`) so installed skills appear in DSH's catalog and user/project
+  skills win same-name resolution. A per-link subscription enables background updates (`hubPollMinutes`); a
+  baseline hash protects local edits — a changed local copy becomes `local-modified` or `conflict` and is never
+  overwritten. Uninstall removes only the managed directory. The **only installable kind is skill**; binary
+  bundles are rejected (`bundle_unsupported`), and agents/teams are browse-only. **Manual publish/republish and
+  auto-push are not implemented in this version**; the UI does not offer them and `/hub/link` rejects
+  `autoPush: true` (`auto_push_unsupported`). Auto-pull/auto-push do not create new listings.
+- **Voice Lock**: a DSH speech provider (`radient-voice-lock`, cloud) that uses the personal account token and
+  the server-issued consent + disclosure (fetched fresh for enrollment). Profile create needs 1–2 recorded clips,
+  explicit consent and the current `consent_version`; profiles can be listed, renamed, re-sensitivity-set,
+  made default, sampled, tested and hard-deleted. Selecting the provider via the Voice Lock toggle captures the
+  previous DSH speech selection first and restores it on disable/sign-out/unload only while the selection is still
+  ours. Speech preparation reports live state: signed out → `unavailable` (`sign-in-required`), signed in with no
+  profile → `failed` with setup guidance, signed in with a profile → `ready`.
+
+### Voice Lock privacy and fail-closed limit
+
+Audio is sent only to Radient's `POST /v1/tools/transcriptions` with `speaker_isolation=voiceprint`,
+`voice_profile_id=<selected or default>`, `isolation_fail_mode=closed` and `model=scribe_v3`; it is never sent
+anywhere else or persisted by the plugin. Text is accepted only when a 200 response says
+`applied === true`, `mode === 'voiceprint'`, `degraded === false` and the outcome is `matched`,
+`no_target_speech` or `insufficient_audio`. Missing or contradictory isolation metadata throws a
+`SpeechTranscriptionError` (never returns the text). **Degraded passthrough is not offered in v1.** The
+transcription path does not automatically retry after a billable request; its only retry is one re-send after a
+401 that a token refresh cleared (the request was rejected before processing). Browser-recorded MediaRecorder
+clips (webm/ogg/mp4/mp3/flac/wav) are forwarded with their real content type and an appropriate filename; the
+DSH speech path sends canonical 16 kHz WAV. The server's consent disclosure — including whether zero-retention
+mode is enabled — is shown verbatim from the server and is never claimed when false.
+
+## Permissions, network and local data
+
+- **Network**: only Radient (`https://api.radienthq.com` for account API, Voice Lock, Hub and MCP; the OAuth
+  authorization page is on `https://console.radienthq.com`). Console links are ordinary external links. No other
+  host is contacted. No API base is configurable in settings.
+- **DSH routes**: owner-only exact fetch routes under `/api/radient/*` (all mutations POST; the only GET reads
+  are `state`, `voice/consent` and `voice/profiles`). They use `ctx.connection.fetch.register`; an authenticated
+  owner is required by Connection, and the plugin adds body caps (64 KiB JSON, 32 MiB voice JSON — two 10 MiB
+  clips after base64 plus JSON overhead),
+  strict body shapes and closed error envelopes `{ok:false,error:{code,message}}`.
+- **Preferences**: the DSH storage domain `radient_dsh` (global preferences + its `hub_links` table) when available
+  — DSH 0.3.0-rc.5's storage-domain grammar is `/^[a-z][a-z0-9_]*$/`, so the contract's hyphenated
+  `radient-dsh` domain and camelCase `hubLinks` table ids are spelled with underscores on disk; record shapes and
+  the public state projection are unchanged —
+  otherwise an atomic, validated 0600 file at `<dsh-home>/data/dsh-radient/state.json`. Only selected tenant,
+  enabled tool groups/scopes, Voice Lock enabled/profile id/previous selection, Hub auto-pull and installed-link
+  metadata/hashes live there. **No tokens, audio, embeddings or profile metadata are stored there.**
+- **Credentials**: `dsh-radient/account` (kind `grant`) holds the account grant payload only (format, client id,
+  access/refresh tokens, expiry, scope, issuer) and is written/refreshed through DSH's serialized
+  `modifyRecord`. Refresh is single-flight and preserves the rotated refresh token. The plugin never reads DSH's
+  `mcp-client/radient` record — the MCP manager owns it. Tokens are never returned by a route, written to logs,
+  or included in state/errors.
+- **Sign-out**: best-effort refresh-token revoke, delete the account record, clear caches/memberships, restore the
+  previous speech selection if owned, and optionally (`disconnectTools: true`) ask DSH's MCP manager to sign out
+  the `radient` server. The stateless access token may remain valid until its short expiry; MCP sign-out is local
+  (DSH does not revoke it remotely). The sign-out dialog explains this: the current access token stays valid until
+  it expires, and disconnecting tools only ends them in this DeepSeek Harness; revoke access in Radient Console
+  to end it elsewhere.
+- **Uninstall/reload**: effects remove the routes, MCP registration, speech provider, skill provider, timers and
+  storage handle; the previous speech selection is restored when it is still ours. Installed Hub files are left
+  for the user unless they explicitly uninstall — the plugin never deletes user-authored skills.
+
+## Development and testing
+
+Requirements: Node 22+ (the runtime requires Node's global fetch/FormData). DSH itself is not needed for the unit
+suite; tests use temporary DSH homes and in-process mock fetch, never the network or the operator's profile.
+Optional dependencies are declared in `package.json`; if they cannot be resolved at runtime the host falls back
+to its local state file automatically.
+
+```sh
+node --check index.js
+for f in src/*.js test/*.js test/*.mjs scripts/*.mjs; do node --check "$f"; done
+node --test test/*.test.js test/*.test.mjs
+node scripts/check.mjs        # syntax, manifest/locale JSON, dead-state/TODO scan, route/scope invariants
+```
+
+Current run: `npm test` → 70 tests, 69 pass, 1 skipped (the optional storage-domain schema test
+skips when the two runtime dependencies are not installed in this checkout) and `node scripts/check.mjs`
+passes. In a throwaway `npm install` of the declared `zod@4.6.6` and
+`@deepseek-ai/dsh-storage-domain@0.3.0-rc.5`, all four store tests pass, including the real-domain schema
+validation. `pnpm-lock.yaml` pins the declared runtime dependency graph (and `pnpm-workspace.yaml` carries the
+minimum-release-age exclusions pnpm 12 added for the rc dependency).
+
+What the suite covers: scope whitelist/order and config clamps; PKCE/authorize URL/state/callback expiry; the full
+mock OAuth exchange + `/v1/me` verification and one-time callback cleanup; token refresh single-flight and
+rotation; proactive refresh, 401 refresh-retry and invalid_grant deletion; account overview partial-failure
+mapping and tenant validation; trial eligibility/terms guards; MCP registration entry and scope
+configure/re-register; DomainStore serialized global updates, round-trip link writes and the storage-domain
+payload schema; Voice Lock acceptance/rejection metadata, WAV duration, exact multipart form fields, label caps,
+prototype-key allowlist rejects, the two-max-clip body cap boundary, error mapping and the media-type whitelist;
+Voice Lock provider toggle/restore; Hub path/cap validation, frontmatter parsing, install atomic files,
+low-priority provider, symlink detection and symlink-safe uninstall, sync update/local-modified/conflict and
+uninstall. These are host unit/in-process tests; a full install into a live DSH profile and a real browser/account
+sign-in are QA steps performed outside this suite.
+
+## Known limits (v1)
+
+- Hub agents and teams are browse/detail only; binary skill bundles are not installable.
+- Manual publish/republish and auto-push are not implemented; the API rejects `autoPush: true`.
+- Voice Lock has no degraded passthrough, no streaming (the server path is batch) and no background-filtered
+  badge; the DSH speech UI only sees localized `SpeechFailureCode`s, so setup guidance lives in the Radient
+  settings card.
+- **Trial start** is not a settings form or an agent tool: **Start free 30-day Team trial** opens your
+  organization's Team page in Radient Console, which owns the Terms confirmation. The host also exposes the
+  owner-only `POST /api/radient/trial/start` route with the same eligibility and terms checks; the settings UI
+  does not call it.
+- DSH is at a release candidate: speech, settings slot, MCP manager and connection fetch are internal seams.
+  Pin `engines.dsh` and re-check on rc bumps.
 
 ## License
 
 This repository is **source-available, not OSI open source**. It is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may use, study, modify and share it for noncommercial purposes. Commercial use, including offering it as a paid or monetized product or service, requires a separate written agreement with Radient. Radient reserves its commercialization rights.
 
 Required Notice: Copyright 2026 Radient (https://radienthq.com)
+
+The Radient name and marks, and the DeepSeek Harness name, are not granted by the licence; no endorsement is implied. Commercial licensing contact: contact@radienthq.com.

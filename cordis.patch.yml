@@ -1,0 +1,6 @@
+- insert:
+    - id: radient
+      name: '@radient-ml/dsh-radient'
+      config:
+        hubPollMinutes: 30
+        speechTimeoutMs: 120000
