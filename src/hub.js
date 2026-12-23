@@ -28,6 +28,10 @@ export function hubPathProblem(value) {
   for (const segment of segments) {
     if (segment === '' || segment === '.' || segment === '..') return 'empty or dot segment'
     if (segment !== segment.trim()) return 'leading/trailing space'
+    // Windows also strips trailing dots from path components, so `a.` and `a`
+    // name the same file there. Reject that alias class before hashing/collision
+    // checks so the managed tree stays safe if it is shared with Windows.
+    if (segment.endsWith('.')) return 'trailing dot'
     if (!PATH_CHAR_RE.test(segment)) return 'disallowed character'
   }
   // Windows device names are not files in any path segment; reject them

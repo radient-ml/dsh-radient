@@ -149,6 +149,13 @@ export class RadientHost {
     this.pollTimer.unref?.()
   }
 
+  stopBackgroundSync() {
+    if (this.initialSyncTimer) clearTimeout(this.initialSyncTimer)
+    if (this.pollTimer) clearInterval(this.pollTimer)
+    this.initialSyncTimer = null
+    this.pollTimer = null
+  }
+
   backgroundSync() {
     if (this.disposed || this.syncing) return
     void this.hubSync({}).catch(() => {})
@@ -157,10 +164,7 @@ export class RadientHost {
   async dispose() {
     if (this.disposed) return
     this.disposed = true
-    if (this.initialSyncTimer) clearTimeout(this.initialSyncTimer)
-    if (this.pollTimer) clearInterval(this.pollTimer)
-    this.initialSyncTimer = null
-    this.pollTimer = null
+    this.stopBackgroundSync()
     if (this.authAttempt) this.cleanupAuthAttempt(this.authAttempt)
     this.disposeMcpRegistration()
     try { await this.restoreVoiceSelectionIfOurs() } catch { /* best effort */ }
@@ -322,6 +326,7 @@ export class RadientHost {
     this.accountProfile = null
     this.membershipsCache = []
     this.voiceProfiles = null
+    this.stopBackgroundSync()
     await this.restoreVoiceSelectionIfOurs()
     try {
       await this.writeGlobal(global => ({
@@ -581,6 +586,7 @@ export class RadientHost {
     await this.ensureDefaultTenant(me.memberships)
     this.refreshVoiceProfiles().catch(() => {})
     this.notifyVoiceState()
+    this.startBackgroundSync()
     return payload
   }
 
@@ -605,6 +611,7 @@ export class RadientHost {
     this.accountProfile = null
     this.membershipsCache = []
     this.voiceProfiles = null
+    this.stopBackgroundSync()
     await this.restoreVoiceSelectionIfOurs()
     try {
       await this.writeGlobal(global => ({

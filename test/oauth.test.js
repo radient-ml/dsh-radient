@@ -157,6 +157,8 @@ test('auth callback exchanges the code, verifies /v1/me, stores the grant once a
     assert.equal(created.host.authAttempt, null)
     assert.equal(created.requestListeners.size, 0)
     assert.equal(created.host.signedIn, true)
+    assert.ok(created.host.pollTimer)
+    assert.ok(created.host.initialSyncTimer)
     const stored = created.credentials.records.get('dsh-radient/account')
     assert.equal(stored.kind, 'grant')
     assert.equal(stored.payload.format, 'radient-dsh-account-v1')
