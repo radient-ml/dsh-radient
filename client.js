@@ -182,6 +182,12 @@ window.__ModuleLoader__.load({
       }, 0)
     }
 
+    // DSH Desktop is an Electron shell, where microphone permission is an OS
+    // setting; the ordinary Web GUI uses the browser's site permission instead.
+    function isDesktopShell() {
+      return typeof navigator !== 'undefined' && /Electron/i.test(String(navigator.userAgent || ''))
+    }
+
     function safeUrl(value) {
       if (typeof value !== 'string' || !value) return null
       try {
@@ -422,7 +428,7 @@ window.__ModuleLoader__.load({
 .rd-list { display: flex; flex-direction: column; min-width: 0; }
 .rd-list-row { border-top: 1px solid var(--dsw-alias-border-l2); padding: 10px 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .rd-list-row:first-child { border-top: 0; padding-top: 0; }
-.rd-item-title { border: 0; background: transparent; padding: 0; text-align: start; font-size: 14px; line-height: 22px; font-weight: 500; cursor: pointer; border-radius: 4px; overflow-wrap: anywhere; }
+.rd-item-title { display: inline-flex; align-items: center; min-height: 24px; border: 0; background: transparent; padding: 0; text-align: start; font-size: 14px; line-height: 22px; font-weight: 500; cursor: pointer; border-radius: 4px; overflow-wrap: anywhere; }
 .rd-item-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .rd-inline-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rd-meta { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: center; min-width: 0; }
@@ -450,7 +456,7 @@ window.__ModuleLoader__.load({
   .rd-switch::after { top: 12px; inset-inline-start: 6px; width: 20px; height: 20px; }
   .rd-switch[aria-checked="true"] { background: transparent; }
   .rd-switch[aria-checked="true"]::before { background: var(--dsw-alias-brand-primary); }
-  .rd-switch[aria-checked="true"]::after { inset-inline-start: 22px; }
+  .rd-switch[aria-checked="true"]::after { inset-inline-start: 18px; }
   .rd-seg button { min-height: 44px; }
   .rd-seg .rd-radio-row { min-height: 44px; padding: 10px 8px; }
   .rd-item-title { display: inline-flex; align-items: center; min-height: 44px; }
@@ -701,7 +707,9 @@ window.__ModuleLoader__.load({
             id: 'rd-tab-' + item.id,
             ref: function (node) { refs.current[index] = node },
             'aria-selected': selected ? 'true' : 'false',
-            'aria-controls': 'rd-panel-' + item.id,
+            // Only the selected tab names a rendered panel; the other tabs
+            // would otherwise carry dangling aria-controls references.
+            'aria-controls': selected ? 'rd-panel-' + item.id : undefined,
             tabIndex: selected ? 0 : -1,
             className: 'rd-tab',
             onClick: function () { onChange(item.id) },
@@ -1085,7 +1093,11 @@ window.__ModuleLoader__.load({
 
     function micErrorCopy(kind) {
       switch (kind) {
-        case 'denied': return { title: 'voice.mic.deniedTitle', body: 'voice.mic.deniedBody', retry: true }
+        case 'denied': return {
+          title: 'voice.mic.deniedTitle',
+          body: isDesktopShell() ? 'voice.mic.deniedBodyDesktop' : 'voice.mic.deniedBody',
+          retry: true,
+        }
         case 'none': return { title: 'voice.mic.noneTitle', body: 'voice.mic.noneBody', retry: true }
         case 'insecure': return { title: 'voice.mic.insecureTitle', body: 'voice.mic.insecureBody', retry: false }
         case 'unsupported': return { title: 'voice.mic.unsupportedTitle', body: 'voice.mic.unsupportedBody', retry: false }
@@ -4437,6 +4449,7 @@ window.__ModuleLoader__.load({
       "voice.lead": "Radient speech transcribes your dictated audio and keeps only your voice.",
       "voice.mic.back": "Back",
       "voice.mic.deniedBody": "Allow microphone access for this site in your browser, then try again.",
+      "voice.mic.deniedBodyDesktop": "Allow microphone access for DeepSeek Harness in your system settings, then try again.",
       "voice.mic.deniedTitle": "Microphone access is blocked.",
       "voice.mic.insecureBody": "Open DeepSeek Harness over a secure connection to set up Voice Lock.",
       "voice.mic.insecureTitle": "This page can't use the microphone.",
