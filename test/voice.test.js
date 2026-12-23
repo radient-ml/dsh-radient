@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   evaluateVoiceLockResponse, mapVoiceConsent, mapVoiceProfile, mapVoiceTest, wavAudioSeconds,
 } from '../src/voice.js'
-import { API_ORIGIN, TOKEN_URL } from '../src/constants.js'
+import { API_ORIGIN, TOKEN_URL, VOICE_LIMITS } from '../src/constants.js'
 import { apiSuccess, call, createHost, jsonResponse } from './helpers.js'
 
 const isolation = (overrides = {}) => ({
@@ -317,6 +317,56 @@ test('voice clips accept MediaRecorder MIME types with parameters and forward ty
     const file = seen[0].get('file')
     assert.equal(file.name, 'audio-1.ogg')
     assert.equal(file.type, 'audio/ogg')
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('voice MIME and enrollment-reason allowlists reject prototype keys', async () => {
+  const created = await createHost({ fetchImpl: async () => { throw new Error('no network expected') } })
+  try {
+    const b64 = Buffer.from('x').toString('base64')
+    for (const mime of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+      assert.throws(
+        () => created.host.voiceClip({ mimeType: mime, dataBase64: b64 }, 0),
+        error => error.code === 'invalid_audio',
+        mime,
+      )
+    }
+    for (const reason of ['__proto__', 'constructor']) {
+      const error = created.host.voiceApiError(400, {
+        code: 'enrollment_audio_invalid', details: { reason },
+      })
+      assert.equal(typeof error.code, 'string')
+      assert.equal(error.code, 'enrollment_audio_invalid')
+    }
+    const direct = created.host.voiceApiError(400, { details: { reason: '__proto__' } })
+    assert.equal(typeof direct.code, 'string')
+    assert.equal(direct.code, 'invalid_request')
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('voice profile labels are capped at 64 for create and update', async () => {
+  const created = await createHost({ fetchImpl: async () => { throw new Error('validation should reject before network') } })
+  try {
+    const long = 'a'.repeat(65)
+    const clip = Buffer.from('x').toString('base64')
+    let res = await call(created.host, 'voice/profile', {
+      body: {
+        label: long, sensitivity: 'standard', consentVersion: 'cv1',
+        clips: [{ mimeType: 'audio/wav', dataBase64: clip }],
+      },
+    })
+    assert.equal(res.status, 400)
+    assert.equal(res.body.error.code, 'invalid_body')
+    res = await call(created.host, 'voice/update', { body: { profileId: 'vp_1', label: long } })
+    assert.equal(res.status, 400)
+    assert.equal(res.body.error.code, 'invalid_body')
+    assert.equal(VOICE_LIMITS.maxLabelLength, 64)
+    const exact = 'a'.repeat(64)
+    assert.equal(created.host.voiceUpdatePayload({ profileId: 'vp_1', label: exact }).payload.label, exact)
   } finally {
     await created.cleanup()
   }

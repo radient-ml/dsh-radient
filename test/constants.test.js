@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  DEFAULT_ENABLED_TOOLS, TOOL_IDS, normalizeConfig, normalizeEnabledTools, scopesForTools,
+  BODY_LIMITS, DEFAULT_ENABLED_TOOLS, TOOL_IDS, VOICE_LIMITS, normalizeConfig, normalizeEnabledTools, scopesForTools,
   consoleLinks, trialStartLink,
 } from '../src/constants.js'
+import { safeErrorBody, toSafeError } from '../src/util.js'
 
 test('scope mapping is the deterministic whitelist order', () => {
   assert.deepEqual(scopesForTools([]), [])
@@ -54,4 +55,23 @@ test('console links are absolute and tenant-scoped', () => {
   assert.equal(links.console, 'https://console.radienthq.com')
   assert.equal(trialStartLink('https://console.radienthq.com', 'ten 1'),
     'https://console.radienthq.com/dashboard/team?tenant=ten%201&action=start_trial')
+})
+
+test('voice JSON body cap fits two maximum-size base64 clips plus JSON overhead', () => {
+  // base64 of the per-clip maximum: 4 * ceil(n / 3). Two of these must fit
+  // inside the voice JSON cap, with room for the envelope fields.
+  const encodedClipLength = Math.ceil(VOICE_LIMITS.maxClipBytes / 3) * 4
+  const twoClips = encodedClipLength * 2
+  const envelopeOverhead = 4096
+  assert.ok(twoClips + envelopeOverhead <= BODY_LIMITS.voiceJson,
+    `${twoClips} + ${envelopeOverhead} must fit in ${BODY_LIMITS.voiceJson}`)
+  assert.ok(twoClips > 25 * 1024 * 1024, 'the old 25 MiB cap could not fit two allowed clips')
+})
+
+test('voice profile label cap is 64 and the host fallback message names the request', () => {
+  assert.equal(VOICE_LIMITS.maxLabelLength, 64)
+  assert.equal(safeErrorBody(toSafeError(new Error('unexpected'))).message,
+    "Radient couldn't complete that request. Try again.")
+  assert.equal(toSafeError(new Error('unexpected')).message,
+    "Radient couldn't complete that request. Try again.")
 })

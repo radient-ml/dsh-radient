@@ -15,6 +15,7 @@ const source = fs.readFileSync(clientPath, 'utf8')
 
 const ALLOWED_CSS_VARS = new Set([
   '--dsw-alias-bg-base',
+  '--dsw-alias-bg-skeleton',
   '--dsw-alias-bg-layer-1',
   '--dsw-alias-bg-layer-2',
   '--dsw-alias-border-l1',
@@ -167,6 +168,9 @@ test('CSS uses only allowed DSH alias tokens, no literal colours or host DOM wri
   assert.ok(cssMatch, 'scoped CSS template missing')
   const css = cssMatch[1]
   assert.ok(css.includes('.rd-root'), 'root class missing')
+  // D6: loading skeletons use the installed theme's own skeleton fill (verified in
+  // theme `design-platform.css`), not a border/fill that is invisible in light mode.
+  assert.ok(css.includes('background: var(--dsw-alias-bg-skeleton)'), 'skeleton token missing')
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'literal hex colour found in CSS')
   assert.ok(!/\brgba?\s*\(/.test(css), 'literal rgb colour found in CSS')
   assert.ok(!/\bhsla?\s*\(/.test(css), 'literal hsl colour found in CSS')

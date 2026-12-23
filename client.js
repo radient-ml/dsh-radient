@@ -169,6 +169,19 @@ window.__ModuleLoader__.load({
         .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     }
 
+    // After a state transition unmounts the control that had focus, put
+    // focus on a predictable surviving target (tab / sign-in button / setup
+    // button). One turn lets the new DOM commit first.
+    function focusElementById(id) {
+      if (typeof document === 'undefined' || typeof setTimeout !== 'function') return
+      setTimeout(function () {
+        const node = document.getElementById(id)
+        if (node && typeof node.focus === 'function') {
+          try { node.focus() } catch (cause) {}
+        }
+      }, 0)
+    }
+
     function safeUrl(value) {
       if (typeof value !== 'string' || !value) return null
       try {
@@ -297,7 +310,7 @@ window.__ModuleLoader__.load({
 .rd-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; min-width: 0; }
 .rd-title { font-size: 18px; line-height: 28px; font-weight: 500; min-width: 0; }
 .rd-head-actions { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; min-width: 0; }
-.rd-linkbtn { border: 0; background: transparent; padding: 0; font-size: 13px; line-height: 22px; text-decoration: underline; cursor: pointer; color: var(--dsw-alias-label-primary); border-radius: 4px; text-align: start; }
+.rd-linkbtn { display: inline-flex; align-items: center; justify-content: flex-start; border: 0; background: transparent; padding: 0; min-height: 24px; min-width: 24px; font-size: 13px; line-height: 22px; text-decoration: underline; cursor: pointer; color: var(--dsw-alias-label-primary); border-radius: 4px; text-align: start; }
 .rd-linkbtn:hover:not(:disabled) { opacity: 0.8; }
 .rd-linkbtn:disabled { opacity: 0.4; cursor: not-allowed; }
 .rd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-l2); background: transparent; cursor: pointer; font-size: 14px; line-height: 22px; text-align: center; }
@@ -366,10 +379,10 @@ window.__ModuleLoader__.load({
 .rd-check-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .rd-check-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; justify-content: space-between; min-width: 0; }
 .rd-check-name { font-size: 13px; line-height: 22px; font-weight: 500; }
-.rd-switch { position: relative; width: 36px; height: 20px; flex: none; border: 0; padding: 0; border-radius: 999px; background: var(--dsw-alias-border-l2); cursor: pointer; }
-.rd-switch::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 16px; height: 16px; border-radius: 999px; background: var(--dsw-alias-label-primary); }
+.rd-switch { position: relative; width: 40px; height: 24px; flex: none; border: 0; padding: 0; border-radius: 999px; background: var(--dsw-alias-border-l2); cursor: pointer; }
+.rd-switch::after { content: ""; position: absolute; top: 4px; inset-inline-start: 2px; width: 16px; height: 16px; border-radius: 999px; background: var(--dsw-alias-label-primary); }
 .rd-switch[aria-checked="true"] { background: var(--dsw-alias-brand-primary); }
-.rd-switch[aria-checked="true"]::after { inset-inline-start: 18px; background: var(--dsw-alias-bg-base); }
+.rd-switch[aria-checked="true"]::after { inset-inline-start: 22px; background: var(--dsw-alias-bg-base); }
 .rd-switch:disabled { opacity: 0.4; cursor: not-allowed; }
 .rd-switch-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; min-width: 0; }
 .rd-details { border-top: 1px solid var(--dsw-alias-border-l2); padding-top: 8px; margin-top: 8px; min-width: 0; }
@@ -380,8 +393,8 @@ window.__ModuleLoader__.load({
 .rd-scope { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .rd-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
 .rd-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; padding: 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-primary); }
-.rd-skel { display: inline-block; height: 14px; max-width: 100%; border-radius: 6px; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1); vertical-align: middle; }
-.rd-skel-line { height: 13px; border-radius: 6px; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1); margin: 4px 0; }
+.rd-skel { display: inline-block; height: 14px; max-width: 100%; border-radius: 6px; background: var(--dsw-alias-bg-skeleton); border: 0; vertical-align: middle; }
+.rd-skel-line { height: 13px; border-radius: 6px; background: var(--dsw-alias-bg-skeleton); border: 0; margin: 4px 0; }
 .rd-meter { display: flex; align-items: flex-end; gap: 2px; height: 28px; min-width: 0; }
 .rd-meter span { flex: 1 1 0; min-width: 2px; border-radius: 2px; background: var(--dsw-alias-brand-primary); }
 .rd-progress { width: 100%; height: 4px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); overflow: hidden; }
@@ -391,6 +404,7 @@ window.__ModuleLoader__.load({
 .rd-clip-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .rd-file-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .rd-radio-row { display: flex; align-items: flex-start; gap: 8px; min-width: 0; cursor: pointer; }
+.rd-radio-hit { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 24px; min-height: 24px; cursor: pointer; }
 .rd-radio-row input { margin-top: 4px; flex: none; accent-color: var(--dsw-alias-brand-primary); }
 .rd-seg .rd-radio-row { align-items: center; padding: 3px 8px; border: 1px solid transparent; border-radius: 6px; min-height: 28px; }
 .rd-seg .rd-radio-row input { margin-top: 0; }
@@ -431,10 +445,16 @@ window.__ModuleLoader__.load({
   .rd-linkbtn { padding-block: 11px; }
   .rd-tab { padding: 10px 8px; }
   .rd-check { padding: 12px 0; }
-  .rd-switch { width: 44px; height: 24px; }
-  .rd-switch::after { width: 20px; height: 20px; }
+  .rd-switch { width: 44px; height: 44px; background: transparent; }
+  .rd-switch::before { content: ""; position: absolute; inset-inline: 4px; top: 10px; height: 24px; border-radius: 999px; background: var(--dsw-alias-border-l2); }
+  .rd-switch::after { top: 12px; inset-inline-start: 6px; width: 20px; height: 20px; }
+  .rd-switch[aria-checked="true"] { background: transparent; }
+  .rd-switch[aria-checked="true"]::before { background: var(--dsw-alias-brand-primary); }
   .rd-switch[aria-checked="true"]::after { inset-inline-start: 22px; }
   .rd-seg button { min-height: 44px; }
+  .rd-seg .rd-radio-row { min-height: 44px; padding: 10px 8px; }
+  .rd-item-title { display: inline-flex; align-items: center; min-height: 44px; }
+  .rd-radio-hit { min-width: 44px; min-height: 44px; }
   .rd-input, .rd-select { font-size: 16px; }
   .rd-modal-actions .rd-btn { flex: 1 1 auto; }
 }
@@ -539,6 +559,12 @@ window.__ModuleLoader__.load({
       busyRef.current = busy
 
       useEffect(function () {
+        if (headingRef.current && typeof headingRef.current.focus === 'function') {
+          try { headingRef.current.focus() } catch (cause) {}
+        }
+      }, [title])
+
+      useEffect(function () {
         const previous = typeof document !== 'undefined' ? document.activeElement : null
         const heading = headingRef.current
         if (heading && typeof heading.focus === 'function') {
@@ -631,17 +657,41 @@ window.__ModuleLoader__.load({
       const refs = useRef([])
       function onKeyDown(event, index) {
         let next = null
-        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % items.length
-        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + items.length) % items.length
-        else if (event.key === 'Home') next = 0
+        const nodes = items.map(function (_item, i) { return refs.current[i] })
+        const current = nodes[index]
+        if (event.key === 'Home') next = 0
         else if (event.key === 'End') next = items.length - 1
-        if (next === null) return
+        else if (current && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+          // Move within the visible row. The 2x2 grid at narrow widths must
+          // not hop diagonally across rows.
+          const sameRow = []
+          for (let i = 0; i < nodes.length; i += 1) {
+            if (nodes[i] && Math.abs(nodes[i].offsetTop - current.offsetTop) < 2) sameRow.push(i)
+          }
+          const at = sameRow.indexOf(index)
+          if (at >= 0) next = sameRow[(at + (event.key === 'ArrowRight' ? 1 : -1) + sameRow.length) % sameRow.length]
+        } else if (current && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+          // Move to the nearest control in the next/previous row (same column).
+          const downward = event.key === 'ArrowDown'
+          let candidate = null
+          let best = Infinity
+          for (let i = 0; i < nodes.length; i += 1) {
+            const node = nodes[i]
+            if (!node) continue
+            const dt = node.offsetTop - current.offsetTop
+            if (downward ? dt <= 1 : dt >= -1) continue
+            const distance = Math.abs(dt) * 1000 + Math.abs(node.offsetLeft - current.offsetLeft)
+            if (distance < best) { best = distance; candidate = i }
+          }
+          if (candidate !== null) next = candidate
+        }
+        if (next === null || next === undefined) return
         event.preventDefault()
         onChange(items[next].id)
         const node = refs.current[next]
         if (node) node.focus()
       }
-      return h('div', { className: 'rd-tabs', role: 'tablist', 'aria-label': t('a11y.tabs') },
+      return h('div', { className: 'rd-tabs', role: 'tablist', 'aria-label': t('a11y.tabs'), 'aria-orientation': 'horizontal' },
         items.map(function (item, index) {
           const selected = item.id === value
           return h('button', {
@@ -651,7 +701,7 @@ window.__ModuleLoader__.load({
             id: 'rd-tab-' + item.id,
             ref: function (node) { refs.current[index] = node },
             'aria-selected': selected ? 'true' : 'false',
-            'aria-controls': selected ? 'rd-panel-' + item.id : undefined,
+            'aria-controls': 'rd-panel-' + item.id,
             tabIndex: selected ? 0 : -1,
             className: 'rd-tab',
             onClick: function () { onChange(item.id) },
@@ -1207,14 +1257,13 @@ window.__ModuleLoader__.load({
     }
 
     function consentBadge(t, consent) {
-      if (!consent) return null
-      if (consent.zeroRetentionMode === true) {
-        return h('span', { className: 'rd-tag' },
-          h('span', { className: 'rd-dot rd-dot-on', 'aria-hidden': 'true' }),
-          ' ' + t('voice.consent.zeroRetention')
-        )
-      }
-      return h('span', { className: 'rd-tag' }, t('voice.consent.standardRetention'))
+      // Only claim zero retention when the server says so; absence/false is
+      // not evidence of any other retention mode, so show no badge then.
+      if (!consent || consent.zeroRetentionMode !== true) return null
+      return h('span', { className: 'rd-tag' },
+        h('span', { className: 'rd-dot rd-dot-on', 'aria-hidden': 'true' }),
+        ' ' + t('voice.consent.zeroRetention')
+      )
     }
 
     function consentLimitsText(t, consent) {
@@ -1268,6 +1317,7 @@ window.__ModuleLoader__.load({
       const [saving, setSaving] = useState(false)
       const [submitError, setSubmitError] = useState(null)
       const [consentError, setConsentError] = useState(null)
+      const [confirmDiscard, setConfirmDiscard] = useState(false)
       const mountedRef = useRef(true)
       const recordingKey = useRef(0)
 
@@ -1295,6 +1345,19 @@ window.__ModuleLoader__.load({
       const consent = consentState.data
       const version = consent && consent.consentVersion ? String(consent.consentVersion) : ''
 
+      // Any accepted clip is unsaved user work. Closing via Cancel, Escape or
+      // the backdrop asks first (DESIGN 7.5); an in-flight clip is not saved.
+      function requestClose() {
+        if (saving) return
+        if (confirmDiscard) { setConfirmDiscard(false); return }
+        if (normalClip !== null || quietClip !== null) {
+          setRecording(null)
+          setConfirmDiscard(true)
+          return
+        }
+        onClose()
+      }
+
       function startConsentFlow() {
         if (!checked || !version) return
         setConsentError(null)
@@ -1303,17 +1366,16 @@ window.__ModuleLoader__.load({
       }
 
       async function submitProfile() {
-        if (saving || !normalClip) return
+        // Two clips are mandatory: the server gets both or nothing.
+        if (saving || !normalClip || !quietClip) return
         setSaving(true)
         setSubmitError(null)
-        const clips = [normalClip]
-        if (quietClip) clips.push(quietClip)
         try {
           const value = await apiRequest('voice/profile', 'POST', {
             label: (label || '').trim() || t('voice.record.labelDefault'),
             sensitivity: 'standard',
             consentVersion: version,
-            clips: clips.map(function (clip) { return { mimeType: clip.mimeType, dataBase64: clip.dataBase64 } }),
+            clips: [normalClip, quietClip].map(function (clip) { return { mimeType: clip.mimeType, dataBase64: clip.dataBase64 } }),
           })
           const profile = value && value.profile ? value.profile : null
           await onCreated(profile)
@@ -1330,6 +1392,7 @@ window.__ModuleLoader__.load({
             setNormalClip(null)
             setQuietClip(null)
             setRecording(null)
+            setConfirmDiscard(false)
             setConsentError('voice.consent.stale')
             setSubmitError(null)
           } else {
@@ -1340,12 +1403,22 @@ window.__ModuleLoader__.load({
         }
       }
 
+      // A retake of the normal clip is still step 2; otherwise the quieter
+      // step is only entered once the normal clip has been accepted.
       const stepLabel = stage === 'consent'
         ? t('voice.record.step.consent')
-        : (recording === 'normal' ? t('voice.record.step.normal') : t('voice.record.step.quiet'))
+        : ((recording === 'normal' || normalClip === null) ? t('voice.record.step.normal') : t('voice.record.step.quiet'))
 
       let body
-      if (stage === 'consent') {
+      if (confirmDiscard) {
+        body = h('div', { className: 'rd-stack' },
+          h('p', { className: 'rd-body' }, t('voice.record.discardBody')),
+          h('div', { className: 'rd-modal-actions' },
+            h('button', { type: 'button', className: 'rd-btn', onClick: function () { setConfirmDiscard(false) } }, t('voice.record.keepRecording')),
+            h('button', { type: 'button', className: 'rd-btn rd-btn-danger', onClick: onClose }, t('voice.record.discard'))
+          )
+        )
+      } else if (stage === 'consent') {
         body = h('div', { className: 'rd-stack' },
           h('p', { className: 'rd-body' }, t('voice.consent.lead')),
           consentState.loading && !consent
@@ -1383,7 +1456,7 @@ window.__ModuleLoader__.load({
               )
             : null,
           h('div', { className: 'rd-modal-actions' },
-            h('button', { type: 'button', className: 'rd-btn', onClick: onClose }, t('voice.record.cancel')),
+            h('button', { type: 'button', className: 'rd-btn', onClick: requestClose }, t('voice.record.cancel')),
             h('button', {
               type: 'button',
               className: 'rd-btn rd-btn-primary',
@@ -1403,14 +1476,18 @@ window.__ModuleLoader__.load({
                 instruction: t('voice.record.normalInstruction'),
                 phrase: t('voice.record.phraseNormal'),
                 autoStart: true,
+                cancelLabel: normalClip !== null ? t('voice.record.back') : t('voice.record.cancel'),
                 onClip: function (clip) {
                   setNormalClip(clip)
                   setRecording(null)
                 },
-                onCancel: onClose,
+                onCancel: function () {
+                  if (normalClip !== null) setRecording(null)
+                  else requestClose()
+                },
               })
             : null,
-          normalClip !== null
+          normalClip !== null && recording !== 'normal'
             ? h('div', { className: 'rd-stack' },
                 h('p', { className: 'rd-body' }, quietClip ? t('voice.record.savedBoth') : t('voice.record.savedNormal')),
                 h('p', { className: 'rd-small' }, quietClip ? t('voice.record.savedBothBody') : t('voice.record.quietOptional')),
@@ -1433,7 +1510,8 @@ window.__ModuleLoader__.load({
                       h('div', { className: 'rd-actions' },
                         quietClip
                           ? h('button', { type: 'button', className: 'rd-btn rd-btn-sm', onClick: function () { setQuietClip(null); recordingKey.current += 1; setRecording('quiet') } }, t('voice.record.retakeQuiet'))
-                          : h('button', { type: 'button', className: 'rd-btn rd-btn-sm', onClick: function () { recordingKey.current += 1; setRecording('quiet') } }, t('voice.record.recordQuiet'))
+                          : h('button', { type: 'button', className: 'rd-btn rd-btn-sm', onClick: function () { recordingKey.current += 1; setRecording('quiet') } }, t('voice.record.recordQuiet')),
+                        h('button', { type: 'button', className: 'rd-btn rd-btn-sm', onClick: function () { setSubmitError(null); recordingKey.current += 1; setRecording('normal') } }, t('voice.record.retakeNormal'))
                       ),
                       h('label', { className: 'rd-field' },
                         h('span', { className: 'rd-label' }, t('voice.record.label')),
@@ -1443,7 +1521,7 @@ window.__ModuleLoader__.load({
                           value: label,
                           onChange: function (event) { setLabel(event.target.value) },
                           disabled: saving,
-                          maxLength: 80,
+                          maxLength: 64,
                         })
                       )
                     )
@@ -1453,11 +1531,12 @@ window.__ModuleLoader__.load({
             ? h(Notice, { t: t, tone: 'error', role: 'alert' }, h('span', { className: 'rd-body' }, voiceErrorMessage(submitError, t, 'voice.record.saveFailed', consent)))
             : null,
           h('div', { className: 'rd-modal-actions' },
-            h('button', { type: 'button', className: 'rd-btn', onClick: onClose, disabled: saving }, t('voice.record.cancel')),
+            h('button', { type: 'button', className: 'rd-btn', onClick: requestClose, disabled: saving }, t('voice.record.cancel')),
             h('button', {
               type: 'button',
               className: 'rd-btn rd-btn-primary',
-              disabled: saving || !normalClip || recording !== null,
+              // Both clips are required, and no clip may be mid-capture.
+              disabled: saving || !normalClip || !quietClip || recording !== null,
               onClick: submitProfile,
               'aria-busy': saving ? 'true' : undefined,
             }, saving ? t('voice.record.saving') : t('voice.record.save'))
@@ -1465,10 +1544,20 @@ window.__ModuleLoader__.load({
         )
       }
 
-      return h(Modal, { t: t, title: t('voice.consent.title'), description: t('voice.record.overview'), onClose: function () { if (!saving) onClose() }, busy: saving },
-        h('p', { className: 'rd-small' }, t('voice.record.notAuth')),
-        h('div', { className: 'rd-small rd-strong' }, stepLabel),
-        body
+      return h(Modal, {
+        t: t,
+        title: confirmDiscard ? t('voice.record.discardTitle') : t('voice.consent.title'),
+        description: confirmDiscard ? undefined : t('voice.record.overview'),
+        onClose: requestClose,
+        busy: saving,
+      },
+        confirmDiscard
+          ? body
+          : h(React.Fragment, null,
+              h('p', { className: 'rd-small' }, t('voice.record.notAuth')),
+              h('div', { className: 'rd-small rd-strong' }, stepLabel),
+              body
+            )
       )
     }
 
@@ -1690,7 +1779,7 @@ window.__ModuleLoader__.load({
               type: 'text',
               className: 'rd-input',
               value: value,
-              maxLength: 80,
+              maxLength: 64,
               onChange: function (event) { setValue(event.target.value) },
               disabled: busy,
             })
@@ -1716,6 +1805,7 @@ window.__ModuleLoader__.load({
       const [deleteBusy, setDeleteBusy] = useState(false)
       const [deleteError, setDeleteError] = useState(null)
       const mountedRef = useRef(true)
+      const pendingVoiceFocusRef = useRef(null)
       const switchLabelId = useId()
       const switchHelpId = useId()
       const sensitivityPrefix = useId()
@@ -1724,6 +1814,19 @@ window.__ModuleLoader__.load({
         mountedRef.current = true
         return function () { mountedRef.current = false }
       }, [])
+
+      // Deleting the last profile unmounts the confirm dialog and its delete
+      // button. Focus the remaining meaningful control once the reload has
+      // rendered (setup button for zero profiles, list title otherwise).
+      useEffect(function () {
+        const id = pendingVoiceFocusRef.current
+        if (!id || typeof document === 'undefined') return
+        const node = document.getElementById(id)
+        if (node && typeof node.focus === 'function') {
+          pendingVoiceFocusRef.current = null
+          try { node.focus() } catch (cause) {}
+        }
+      })
 
       const speechAvailable = voice.speechAvailable === true
       const enabled = voice.enabled === true
@@ -1817,6 +1920,7 @@ window.__ModuleLoader__.load({
         try {
           await apiRequest('voice/delete', 'POST', { profileId: profile.id })
           const wasLast = profiles.length <= 1
+          pendingVoiceFocusRef.current = wasLast ? 'rd-voice-setup-empty' : 'rd-voice-profiles-title'
           setModal(null)
           profilesRes.reload()
           let latest = await refreshState()
@@ -1914,25 +2018,26 @@ window.__ModuleLoader__.load({
         const lastUsed = profile.lastUsedAt
           ? t('voice.profiles.lastUsed', { date: formatDate(profile.lastUsedAt, locale) })
           : t('voice.profiles.neverUsed')
-        const vectorText = vectorCount === null ? '' : plural(t, 'voice.profiles.vectors', vectorCount)
-        const metaParts = [vectorText, lastUsed]
+        const metaParts = [lastUsed]
         if (profile.expiresAt) metaParts.push(t('voice.profiles.expires', { date: formatDate(profile.expiresAt, locale) }))
         const radioName = sensitivityPrefix + '-sensitivity-' + index
         return h('li', { key: profile.id || index, className: 'rd-card rd-stack' },
           h('div', { className: 'rd-row' },
             h('div', { className: 'rd-actions', style: { alignItems: 'flex-start', gap: '8px' } },
               profiles.length > 1
-                ? h('input', {
-                    type: 'radio',
-                    name: sensitivityPrefix + '-default',
-                    checked: profile.isDefault === true,
-                    disabled: !!busy,
-                    'aria-label': t('voice.profiles.useForDictation', { label: profileLabel }),
-                    onChange: function () {
-                      if (profile.isDefault !== true) updateProfile(profile, { isDefault: true }, 'voice.defaultFailed', 'voice.defaultChanged')
-                    },
-                    style: { marginTop: '5px', accentColor: 'var(--dsw-alias-brand-primary)' },
-                  })
+                ? h('label', { className: 'rd-radio-hit' },
+                    h('input', {
+                      type: 'radio',
+                      name: sensitivityPrefix + '-default',
+                      checked: profile.isDefault === true,
+                      disabled: !!busy,
+                      'aria-label': t('voice.profiles.useForDictation', { label: profileLabel }),
+                      onChange: function () {
+                        if (profile.isDefault !== true) updateProfile(profile, { isDefault: true }, 'voice.defaultFailed', 'voice.defaultChanged')
+                      },
+                      style: { accentColor: 'var(--dsw-alias-brand-primary)' },
+                    })
+                  )
                 : null,
               h('div', { className: 'rd-row-main' },
                 h('div', { className: 'rd-actions' },
@@ -1997,7 +2102,7 @@ window.__ModuleLoader__.load({
           h('h4', { className: 'rd-card-title' }, t('voice.profiles.empty')),
           h('p', { className: 'rd-body' }, t('voice.profiles.emptyBody')),
           h('div', { className: 'rd-actions' },
-            h('button', { type: 'button', className: 'rd-btn rd-btn-primary', onClick: function () { setModal({ type: 'enroll' }) } }, t('voice.profiles.setup'))
+            h('button', { type: 'button', id: 'rd-voice-setup-empty', className: 'rd-btn rd-btn-primary', onClick: function () { setModal({ type: 'enroll' }) } }, t('voice.profiles.setup'))
           ),
           h('p', { className: 'rd-small' }, t('voice.profiles.setupTime'))
         )
@@ -2070,7 +2175,7 @@ window.__ModuleLoader__.load({
         ),
         h('section', { className: 'rd-group' },
           h('div', { className: 'rd-row' },
-            h('h3', { className: 'rd-group-title' }, t(profiles.length > 1 ? 'voice.profiles.titleMany' : 'voice.profiles.titleOne')),
+            h('h3', { className: 'rd-group-title', id: 'rd-voice-profiles-title', tabIndex: -1 }, t(profiles.length > 1 ? 'voice.profiles.titleMany' : 'voice.profiles.titleOne')),
             !atMaxProfiles
               ? h('button', { type: 'button', className: 'rd-btn rd-btn-sm', disabled: !!busy, onClick: function () { setModal({ type: 'enroll' }) } }, t('voice.profiles.add'))
               : null
@@ -2160,7 +2265,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function HubBrowseView({ t, visibility, setVisibility, memberships, selectedTenantId, locale, onOpenDetail, queryInput, setQueryInput, committedQuery, setCommittedQuery, kind, setKind, searchTick, bumpSearchTick }) {
+    function HubBrowseView({ t, visibility, setVisibility, memberships, selectedTenantId, locale, onOpenDetail, queryInput, setQueryInput, committedQuery, setCommittedQuery, kind, setKind, searchTick, bumpSearchTick, links, planInfo }) {
       const searchId = useId()
       const activeTenantId = selectedTenantId || (memberships[0] && memberships[0].tenantId) || null
       const orgMembership = memberships.find(function (m) { return m.tenantId === activeTenantId }) || null
@@ -2207,7 +2312,7 @@ window.__ModuleLoader__.load({
               type: 'button',
               className: 'rd-item-title',
               'aria-label': t('hub.openDetails', { name: name }),
-              onClick: function () { onOpenDetail({ kind: item.kind, id: item.id, visibility: item.visibility || visibility, tenantId: item.tenantId || (isOrg ? activeTenantId : null), item: item }) },
+              onClick: function (event) { onOpenDetail({ kind: item.kind, id: item.id, visibility: item.visibility || visibility, tenantId: item.tenantId || (isOrg ? activeTenantId : null), item: item }, event && event.currentTarget) },
             }, name),
             h('span', { className: 'rd-tag' }, hubKindTag(t, item.kind)),
             item.installed ? h('span', { className: 'rd-tag' }, t('hub.installedBadge')) : null
@@ -2234,6 +2339,39 @@ window.__ModuleLoader__.load({
             : null
         )
       )
+
+      // A private-hub plan/role refusal is terminal: a generic retry can
+      // never succeed. Show a locked explanation with the Console team/trial
+      // route instead (DESIGN 6.4) and keep Public selectable above.
+      const lockedCode = isOrg && searchRes.error ? searchRes.error.code : null
+      const lockedTeam = lockedCode === 'team_plan_required'
+      const lockedNoAccess = lockedCode === 'insufficient_role' || lockedCode === 'not_a_member'
+      if (lockedTeam || lockedNoAccess) {
+        const orgLabel = orgName || t('hub.orgName')
+        let lockedCard
+        if (lockedNoAccess) {
+          lockedCard = h('div', { className: 'rd-card rd-stack' },
+            h('p', { className: 'rd-body rd-strong' }, t('hub.org.noAccess', { org: orgLabel }))
+          )
+        } else {
+          const canManage = !planInfo || planInfo.canManage
+          const trialEligible = !!(planInfo && planInfo.trialEligible)
+          const trial = planInfo && planInfo.trial ? planInfo.trial : null
+          const trialUrl = trialEligible
+            ? (safeUrl(trial && trial.subscribeUrl) || buildTrialUrl(links, (trial && trial.tenantId) || activeTenantId || selectedTenantId))
+            : null
+          const teamUrl = safeUrl(links && links.team) || safeUrl(links && links.billing)
+          lockedCard = h('div', { className: 'rd-card rd-stack' },
+            h('p', { className: 'rd-body rd-strong' }, t('hub.org.teamPlanTitle', { org: orgLabel })),
+            h('p', { className: 'rd-body' }, t('hub.org.teamPlanBody')),
+            canManage && trialUrl ? h('p', null, h(ExternalLink, { t: t, href: trialUrl }, t('account.plan.startTrial'))) : null,
+            teamUrl ? h('p', null, h(ExternalLink, { t: t, href: teamUrl }, t('hub.org.viewTeamPlan'))) : null,
+            !canManage ? h('p', { className: 'rd-small' }, t('hub.org.askAdmin')) : null,
+            canManage && !trialUrl && teamUrl ? null : null
+          )
+        }
+        return h('div', { className: 'rd-panel' }, visibilityControl, lockedCard)
+      }
 
       return h('div', { className: 'rd-panel' },
         visibilityControl,
@@ -2387,8 +2525,8 @@ window.__ModuleLoader__.load({
               type: 'button',
               className: 'rd-item-title',
               'aria-label': t('hub.openDetails', { name: name }),
-              onClick: function () {
-                onOpenDetail({ kind: link.kind, id: link.hubId, visibility: link.visibility || 'public', tenantId: link.tenantId || null, item: { name: name } })
+              onClick: function (event) {
+                onOpenDetail({ kind: link.kind, id: link.hubId, visibility: link.visibility || 'public', tenantId: link.tenantId || null, item: { name: name } }, event && event.currentTarget)
               },
             }, name),
             link.kind ? h('span', { className: 'rd-tag' }, hubKindTag(t, link.kind)) : null,
@@ -2400,6 +2538,9 @@ window.__ModuleLoader__.load({
           h('div', { className: 'rd-actions' },
             stateKind === 'update'
               ? h('button', { type: 'button', className: 'rd-btn rd-btn-sm', disabled: !!busy, onClick: function () { runSync(link.id) } }, t('hub.installedView.update'))
+              : null,
+            link.subscribe !== true && stateKind !== 'update'
+              ? h('button', { type: 'button', className: 'rd-btn rd-btn-sm', disabled: !!busy || !!hub.syncing, onClick: function () { runSync(link.id) } }, t('hub.installedView.checkAll'))
               : null,
             h('div', { className: 'rd-actions', style: { flexWrap: 'wrap' } },
               h(Switch, {
@@ -2472,13 +2613,13 @@ window.__ModuleLoader__.load({
       }, [request.kind, request.id, request.visibility, request.tenantId])
 
       const detail = detailRes.data
+      const name = safeText(detail && detail.name) || safeText(request.item && request.item.name) || t('hub.untitled')
+      const detailStateKey = detail ? ('loaded:' + String(detail.id)) : (detailRes.loading ? 'loading' : 'error')
       useEffect(function () {
-        if (detail && headingRef.current && typeof headingRef.current.focus === 'function') {
+        if (headingRef.current && typeof headingRef.current.focus === 'function') {
           try { headingRef.current.focus() } catch (cause) {}
         }
-      }, [detail && detail.id])
-
-      const name = safeText(detail && detail.name) || safeText(request.item && request.item.name) || t('hub.untitled')
+      }, [detailStateKey])
       const installedLink = (function () {
         const links = state.hub && Array.isArray(state.hub.links) ? state.hub.links : []
         for (let i = 0; i < links.length; i += 1) {
@@ -2521,6 +2662,7 @@ window.__ModuleLoader__.load({
           return h('div', { className: 'rd-panel' },
             backButton,
             h('div', { className: 'rd-card rd-stack', 'aria-busy': 'true' },
+              h('h3', { className: 'rd-card-title', tabIndex: -1, ref: headingRef }, name),
               h('span', { className: 'rd-sr', role: 'status' }, t('hub.detail.loading')),
               h(SkeletonLine, { width: '55%' }), h(SkeletonLine, { width: '90%' }), h(SkeletonLine, { width: '80%' })
             )
@@ -2530,6 +2672,7 @@ window.__ModuleLoader__.load({
         return h('div', { className: 'rd-panel' },
           backButton,
           h('div', { className: 'rd-card rd-stack' },
+            h('h3', { className: 'rd-card-title', tabIndex: -1, ref: headingRef }, name),
             removed
               ? h('p', { className: 'rd-body' }, t('hub.detail.removed'))
               : h(Notice, { t: t, tone: 'error', role: 'alert' },
@@ -2614,7 +2757,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function AgentHubTab({ t, state, refreshState, announce, locale, memberships, selectedTenantId }) {
+    function AgentHubTab({ t, state, refreshState, announce, locale, memberships, selectedTenantId, links, planInfo }) {
       const [mode, setMode] = useState('browse')
       const [visibility, setVisibility] = useState('public')
       const [detail, setDetail] = useState(null)
@@ -2622,22 +2765,30 @@ window.__ModuleLoader__.load({
       const [committedQuery, setCommittedQuery] = useState('')
       const [kind, setKind] = useState('all')
       const [searchTick, setSearchTick] = useState(0)
+      const detailTriggerRef = useRef(null)
 
       const hub = state.hub
       const hubUnavailable = !hub || hub.available === false
 
-      if (detail) {
-        return h('div', { className: 'rd-panel' },
-          h(HubDetailView, {
-            t: t,
-            request: detail,
-            state: state,
-            refreshState: refreshState,
-            announce: announce,
-            locale: locale,
-            onBack: function () { setDetail(null) },
-          })
-        )
+      function openDetail(request, trigger) {
+        detailTriggerRef.current = trigger || null
+        setDetail(request)
+      }
+
+      function closeDetail() {
+        const trigger = detailTriggerRef.current
+        detailTriggerRef.current = null
+        setDetail(null)
+        // The browse/installed panel stays mounted (display:none) while the
+        // detail is open, so after Back the invoking title button is still in
+        // the document. Focus it once the panel is visible again.
+        if (trigger && typeof trigger.focus === 'function') {
+          setTimeout(function () {
+            if (typeof document !== 'undefined' && document.contains(trigger)) {
+              try { trigger.focus() } catch (cause) {}
+            }
+          }, 0)
+        }
       }
 
       if (hubUnavailable) {
@@ -2646,7 +2797,7 @@ window.__ModuleLoader__.load({
         )
       }
 
-      return h('div', { className: 'rd-panel' },
+      const listPanel = h('div', { className: 'rd-panel', style: detail ? { display: 'none' } : undefined },
         h('div', { className: 'rd-seg', role: 'group', 'aria-label': t('hub.modeAria') },
           h('button', { type: 'button', 'aria-pressed': mode === 'browse' ? 'true' : 'false', onClick: function () { setMode('browse') } }, t('hub.browse')),
           h('button', { type: 'button', 'aria-pressed': mode === 'installed' ? 'true' : 'false', onClick: function () { setMode('installed') } }, t('hub.installed'))
@@ -2659,7 +2810,7 @@ window.__ModuleLoader__.load({
               memberships: memberships,
               selectedTenantId: selectedTenantId,
               locale: locale,
-              onOpenDetail: function (request) { setDetail(request) },
+              onOpenDetail: openDetail,
               queryInput: queryInput,
               setQueryInput: setQueryInput,
               committedQuery: committedQuery,
@@ -2668,6 +2819,8 @@ window.__ModuleLoader__.load({
               setKind: setKind,
               searchTick: searchTick,
               bumpSearchTick: function () { setSearchTick(function (v) { return v + 1 }) },
+              links: links,
+              planInfo: planInfo,
             })
           : h(HubInstalledView, {
               t: t,
@@ -2675,10 +2828,27 @@ window.__ModuleLoader__.load({
               refreshState: refreshState,
               announce: announce,
               locale: locale,
-              onOpenDetail: function (request) { setDetail(request) },
+              onOpenDetail: openDetail,
               onBrowse: function () { setMode('browse') },
             }),
         h('p', { className: 'rd-small' }, t('hub.mcpNote'))
+      )
+
+      return h(React.Fragment, null,
+        detail
+          ? h('div', { className: 'rd-panel' },
+              h(HubDetailView, {
+                t: t,
+                request: detail,
+                state: state,
+                refreshState: refreshState,
+                announce: announce,
+                locale: locale,
+                onBack: closeDetail,
+              })
+            )
+          : null,
+        listPanel
       )
     }
 
@@ -3096,6 +3266,24 @@ window.__ModuleLoader__.load({
       return safeText(reason)
     }
 
+    const CONSOLE_FALLBACK_ORIGIN = 'https://console.radienthq.com'
+    const CONSOLE_FALLBACK_PATHS = { billing: '/dashboard/billing', team: '/dashboard/team', mcp: '/dashboard/mcp', vault: '/dashboard/vaults', guard: '/dashboard/guard', bridge: '/dashboard/team-bridge', usage: '/dashboard/usage' }
+
+    // Keep the Console/billing/usage links reachable even when the overview
+    // request failed or has not returned: fall back to the known Console
+    // origin + paths, then let a real overview payload replace them.
+    function resolveConsoleLinks(raw) {
+      const source = raw || {}
+      const origin = safeUrl(source.console) || CONSOLE_FALLBACK_ORIGIN
+      const out = { console: origin }
+      const keys = Object.keys(CONSOLE_FALLBACK_PATHS)
+      for (let i = 0; i < keys.length; i += 1) {
+        const key = keys[i]
+        out[key] = safeUrl(source[key]) || safeUrl(origin.replace(/\/+$/, '') + CONSOLE_FALLBACK_PATHS[key])
+      }
+      return out
+    }
+
     function buildTrialUrl(links, tenantId) {
       if (!tenantId) return null
       const base = safeUrl(links && links.console)
@@ -3107,7 +3295,7 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function AccountTab({ t, state, overviewData, overviewLoading, overviewError, planInfo, reloadOverview, refreshState, announce, locale }) {
+    function AccountTab({ t, state, overviewData, overviewLoading, overviewError, planInfo, reloadOverview, refreshState, announce, locale, onSignInAgain }) {
       const [signOutOpen, setSignOutOpen] = useState(false)
       const [disconnectTools, setDisconnectTools] = useState(false)
       const [signOutBusy, setSignOutBusy] = useState(false)
@@ -3116,10 +3304,10 @@ window.__ModuleLoader__.load({
       useEffect(function () { mountedRef.current = true; return function () { mountedRef.current = false } }, [])
 
       const ov = overviewData
-      const links = (ov && ov.links) || {}
+      const links = resolveConsoleLinks(ov && ov.links)
       const plan = planInfo || derivePlanView(ov, state)
       const partialErrors = (ov && ov.partialErrors) || {}
-      const loading = overviewLoading && !ov
+      const loading = !!overviewLoading
       const accountEmail = (ov && ov.account && ov.account.email) || (state.account && state.account.email) || '—'
 
       async function signOut() {
@@ -3139,6 +3327,15 @@ window.__ModuleLoader__.load({
       }
 
       function retry() { reloadOverview() }
+      const needsSignIn = !!(overviewError && overviewError.code === 'sign_in_required')
+      const overviewLinks = h('div', { className: 'rd-actions' },
+        h(ExternalLink, { t: t, href: links.console }, t('header.console')),
+        h(ExternalLink, { t: t, href: links.billing }, t('account.plan.openBilling')),
+        h(ExternalLink, { t: t, href: links.usage }, t('account.credits.viewUsage'))
+      )
+      const overviewRetry = needsSignIn
+        ? h('button', { type: 'button', className: 'rd-btn rd-btn-sm', onClick: function () { if (onSignInAgain) onSignInAgain() } }, t('account.signInAgain'))
+        : h('button', { type: 'button', className: 'rd-btn rd-btn-sm', onClick: retry }, t('common.tryAgain'))
 
       // ---- Plan card ----------------------------------------------------
       let planCard
@@ -3153,9 +3350,8 @@ window.__ModuleLoader__.load({
             h('span', { className: 'rd-body' }, t('account.plan.failed')),
             h('span', { className: 'rd-small' }, errorText(overviewError, t, 'account.loadFailed'))
           ),
-          h('div', { className: 'rd-actions' },
-            h('button', { type: 'button', className: 'rd-btn rd-btn-sm', onClick: retry }, t('common.tryAgain'))
-          )
+          overviewLinks,
+          h('div', { className: 'rd-actions' }, overviewRetry)
         )
       } else {
         const variant = plan.variant
@@ -3205,7 +3401,6 @@ window.__ModuleLoader__.load({
           body = t('account.plan.noOrgBody')
           cta = h(ExternalLink, { t: t, href: safeUrl(links.console) }, t('account.plan.openConsole'))
         } else if (variant === 'unknown' || variant === 'plan_error') {
-          statusWord = t('account.plan.statusUnknown')
           body = t('account.plan.unknownBody')
           cta = h(ExternalLink, { t: t, href: safeUrl(links.console) }, t('account.plan.openConsole'))
         } else {
@@ -3237,7 +3432,6 @@ window.__ModuleLoader__.load({
           extraBody ? h('p', { className: 'rd-small' }, extraBody) : null,
           plan.periodEnd ? h('p', { className: 'rd-small' }, t('account.plan.periodEnd', { date: formatDate(plan.periodEnd, locale) })) : null,
           plan.seats !== null ? h('p', { className: 'rd-small' }, plural(t, 'account.plan.seats', plan.seats)) : null,
-          plan.entitlementSource ? h('p', { className: 'rd-small' }, t('account.plan.entitlementSource', { source: safeText(plan.entitlementSource) })) : null,
           partialErrors.plan ? h('p', { className: 'rd-small' }, safeText(partialErrors.plan)) : null,
           partialErrors.trial ? h('p', { className: 'rd-small' }, safeText(partialErrors.trial)) : null,
           cta ? h('div', { className: 'rd-actions' }, cta) : null,
@@ -3271,7 +3465,11 @@ window.__ModuleLoader__.load({
         )
       } else if (!ov) {
         creditsCard = h('div', { className: 'rd-card rd-stack' },
-          h(Notice, { t: t, tone: 'error', role: 'alert' }, h('span', { className: 'rd-body' }, t('account.credits.failed')))
+          h(Notice, { t: t, tone: 'error', role: 'alert' }, h('span', { className: 'rd-body' }, t('account.credits.failed'))),
+          h('div', { className: 'rd-actions' },
+            h(ExternalLink, { t: t, href: links.billing }, t('account.plan.openBilling')),
+            h(ExternalLink, { t: t, href: links.usage }, t('account.credits.viewUsage'))
+          )
         )
       } else {
         const balanceValue = total === null ? (creditsError ? '—' : t('account.credits.unavailable')) : formatMoney(total, locale)
@@ -3320,9 +3518,8 @@ window.__ModuleLoader__.load({
         ? h(Notice, { t: t, tone: 'error', role: 'alert' },
             h('span', { className: 'rd-body' }, t('account.loadFailed')),
             h('span', { className: 'rd-small' }, errorText(overviewError, t, 'account.loadFailed')),
-            h('div', { className: 'rd-actions' },
-              h('button', { type: 'button', className: 'rd-btn rd-btn-sm', onClick: retry }, t('common.tryAgain'))
-            )
+            overviewLinks,
+            h('div', { className: 'rd-actions' }, overviewRetry)
           )
         : null
 
@@ -3372,6 +3569,7 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'rd-check-text' }, h('span', { className: 'rd-body' }, t('account.signOut.disconnect')))
               ),
               h('p', { className: 'rd-small' }, t('account.signOut.toolsNote')),
+              h('p', { className: 'rd-small' }, t('account.signOut.residual')),
               signOutError ? h(Notice, { t: t, tone: 'error', role: 'alert' }, h('span', { className: 'rd-body' }, signOutError)) : null,
               h('div', { className: 'rd-modal-actions' },
                 h('button', { type: 'button', className: 'rd-btn', onClick: function () { setSignOutOpen(false) }, disabled: signOutBusy }, t('account.signOut.cancel')),
@@ -3424,20 +3622,20 @@ window.__ModuleLoader__.load({
             h('span', { className: 'rd-small' }, errorText(signIn && signIn.error, t, 'signIn.failed'))
           ),
           h('div', { className: 'rd-actions' },
-            h('button', { type: 'button', className: 'rd-btn rd-btn-primary', onClick: onStart }, t('signIn.tryAgain'))
+            h('button', { type: 'button', id: 'rd-signin-button', className: 'rd-btn rd-btn-primary', onClick: onStart }, t('signIn.tryAgain'))
           )
         )
       } else if (expired) {
         stateBlock = h('div', { className: 'rd-stack' },
           h(Notice, { t: t, tone: 'error', role: 'alert' }, h('span', { className: 'rd-body' }, t('signIn.expired'))),
           h('div', { className: 'rd-actions' },
-            h('button', { type: 'button', className: 'rd-btn rd-btn-primary', onClick: onStart }, t('signIn.button'))
+            h('button', { type: 'button', id: 'rd-signin-button', className: 'rd-btn rd-btn-primary', onClick: onStart }, t('signIn.button'))
           )
         )
       } else {
         stateBlock = h('div', { className: 'rd-stack' },
           h('div', { className: 'rd-actions' },
-            h('button', { type: 'button', className: 'rd-btn rd-btn-primary', onClick: onStart }, t('signIn.button'))
+            h('button', { type: 'button', id: 'rd-signin-button', className: 'rd-btn rd-btn-primary', onClick: onStart }, t('signIn.button'))
           ),
           h('p', { className: 'rd-small' }, t('signIn.helper'))
         )
@@ -3483,7 +3681,7 @@ window.__ModuleLoader__.load({
       const name = account.name || (state.account && state.account.name) || ''
       const email = account.email || (state.account && state.account.email) || ''
       const displayName = name || email || t('account.summary.unnamed')
-      const loading = overview.loading && !ov
+      const loading = !!overview.loading
       const selectedMembership = memberships.find(function (m) { return m && m.tenantId === selectedTenantId }) ||
         (memberships.length === 1 ? memberships[0] : null) || null
       const roleText = selectedMembership ? roleWord(t, selectedMembership.role) : ''
@@ -3577,6 +3775,7 @@ window.__ModuleLoader__.load({
       const [orgBusy, setOrgBusy] = useState(false)
       const [orgError, setOrgError] = useState(null)
       const wasSignedInRef = useRef(false)
+      const orgSwitchAnnounceRef = useRef(null)
 
       const announce = useCallback(function (message) {
         if (!message) return
@@ -3606,7 +3805,7 @@ window.__ModuleLoader__.load({
       const overviewData = overview.data
       const memberships = (overviewData && Array.isArray(overviewData.memberships) ? overviewData.memberships : null) ||
         (state && Array.isArray(state.memberships) ? state.memberships : [])
-      const links = (overviewData && overviewData.links) || {}
+      const links = resolveConsoleLinks(overviewData && overviewData.links)
       const planInfo = overviewData ? derivePlanView(overviewData, state) : null
 
       // Fetch the account overview when signed in and again whenever the
@@ -3620,12 +3819,23 @@ window.__ModuleLoader__.load({
         let cancelled = false
         setOverview(function (prev) { return { loading: true, data: prev.data, error: null } })
         apiRequest('account/overview', 'POST', {}).then(function (data) {
-          if (!cancelled) setOverview({ loading: false, data: data, error: null })
+          if (cancelled) return
+          setOverview({ loading: false, data: data, error: null })
+          // An org switch is announced only now: the new organization's
+          // overview has actually resolved and its numbers are on screen.
+          const pendingOrg = orgSwitchAnnounceRef.current
+          if (pendingOrg && pendingOrg.tenantId === selectedTenantId) {
+            orgSwitchAnnounceRef.current = null
+            announce(t('account.org.switched', { organization: pendingOrg.organization }))
+          }
         }, function (err) {
-          if (!cancelled) setOverview(function (prev) { return { loading: false, data: prev.data, error: err } })
+          if (cancelled) return
+          const pendingOrg = orgSwitchAnnounceRef.current
+          if (pendingOrg && pendingOrg.tenantId === selectedTenantId) orgSwitchAnnounceRef.current = null
+          setOverview(function (prev) { return { loading: false, data: prev.data, error: err } })
         })
         return function () { cancelled = true }
-      }, [signedIn, selectedTenantId, overviewTick])
+      }, [signedIn, selectedTenantId, overviewTick, announce, t])
 
       const reloadOverview = useCallback(function () { setOverviewTick(function (v) { return v + 1 }) }, [])
 
@@ -3652,6 +3862,7 @@ window.__ModuleLoader__.load({
           setSignIn(null)
           setTab('account')
           announce(t('signIn.success'))
+          focusElementById('rd-tab-account')
         }
       }, [signedIn, signIn])
 
@@ -3672,6 +3883,7 @@ window.__ModuleLoader__.load({
         if (!signedIn && wasSignedInRef.current) {
           setTab('account')
           setSignIn(null)
+          focusElementById('rd-signin-button')
         }
         wasSignedInRef.current = signedIn
       }, [signedIn])
@@ -3694,6 +3906,20 @@ window.__ModuleLoader__.load({
           setSignIn({ phase: 'error', error: err })
         }
       }, [refreshState])
+
+      const signInAgain = useCallback(async function () {
+        // A 401 account response means the Host has usually already cleared
+        // the credential. Refresh first; if a stale local record is still
+        // there, clear it without touching tools so the sign-in gate can run.
+        let next = null
+        try { next = await refreshState() } catch (err) {}
+        const stillSignedIn = !!(next && next.account && next.account.signedIn)
+        if (stillSignedIn) {
+          try { await apiRequest('auth/signout', 'POST', { disconnectTools: false }) } catch (err) {}
+          try { await refreshState() } catch (err) {}
+        }
+        try { await startSignIn() } catch (err) {}
+      }, [refreshState, startSignIn])
 
       const cancelSignIn = useCallback(async function () {
         const current = signIn
@@ -3725,16 +3951,24 @@ window.__ModuleLoader__.load({
         setOrgError(null)
         try {
           await apiRequest('account/select', 'POST', { tenantId: tenantId })
+          const membership = memberships.find(function (m) { return m && m.tenantId === tenantId })
+          // Never show the previous organization's plan/credits under the new
+          // name: drop the old overview and render skeletons until the new
+          // one resolves (success is announced by the overview effect).
+          orgSwitchAnnounceRef.current = { tenantId: tenantId, organization: membership ? safeText(membership.tenantName) : tenantId }
+          setOverview({ loading: true, data: null, error: null })
           await refreshState()
           setOverviewTick(function (v) { return v + 1 })
-          const membership = memberships.find(function (m) { return m && m.tenantId === tenantId })
-          announce(t('account.org.switched', { organization: membership ? safeText(membership.tenantName) : tenantId }))
         } catch (err) {
+          if (orgSwitchAnnounceRef.current) {
+            orgSwitchAnnounceRef.current = null
+            setOverview(function (prev) { return prev.loading ? { loading: false, data: null, error: err } : prev })
+          }
           setOrgError(errorText(err, t, 'account.org.switchFailed'))
         } finally {
           setOrgBusy(false)
         }
-      }, [orgBusy, selectedTenantId, memberships, refreshState, announce, t])
+      }, [orgBusy, selectedTenantId, memberships, refreshState, t])
 
       const tabs = [
         { id: 'account', label: t('account.tab') },
@@ -3777,6 +4011,7 @@ window.__ModuleLoader__.load({
             refreshState: refreshState,
             announce: announce,
             locale: locale,
+            onSignInAgain: signInAgain,
           })
         } else if (tab === 'tools') {
           tabContent = h(ToolsTab, { t: t, state: state, refreshState: refreshState, announce: announce, links: links })
@@ -3789,6 +4024,8 @@ window.__ModuleLoader__.load({
             locale: locale,
             memberships: memberships,
             selectedTenantId: selectedTenantId,
+            links: links,
+            planInfo: planInfo,
           })
         } else {
           tabContent = h(VoiceLockTab, { t: t, state: state, refreshState: refreshState, announce: announce, locale: locale })
@@ -3838,7 +4075,7 @@ window.__ModuleLoader__.load({
           ),
           mainBlock
         ),
-        h('div', { className: 'rd-sr', role: 'status', 'aria-live': 'polite', key: 'rd-live-' + live.n }, live.msg)
+        h('div', { className: 'rd-sr', role: 'status', 'aria-live': 'polite' }, live.msg)
       )
     }
 
@@ -3896,7 +4133,6 @@ window.__ModuleLoader__.load({
       "account.plan.eligibleBody": "Try the Team plan free for 30 days. No credit card required, and nothing is charged automatically.",
       "account.plan.endedBody": "Team features are paused. Subscribe to Team to restore them.",
       "account.plan.endsToday": "Ends today",
-      "account.plan.entitlementSource": "Entitlement source: {source}",
       "account.plan.failed": "We couldn't load your plan.",
       "account.plan.loading": "Loading plan details",
       "account.plan.manage": "Manage plan",
@@ -3953,7 +4189,7 @@ window.__ModuleLoader__.load({
       "common.tryAgain": "Try again",
       "common.working": "Working…",
       "errors.badResponse": "Radient returned an unexpected response. Try again.",
-      "errors.generic": "Something went wrong. Try again.",
+      "errors.generic": "We couldn't read your Radient session. Try again.",
       "errors.network": "We couldn't reach Radient. Check your connection and try again.",
       "header.console": "Open Radient Console",
       "header.reload": "Reload",
@@ -4107,7 +4343,7 @@ window.__ModuleLoader__.load({
       "tools.reason.missing": "No tools grant yet.",
       "tools.reason.rejected": "Authorization was rejected.",
       "tools.reason.scope": "The requested permissions changed.",
-      "tools.reauthorise": "Re-authorise",
+      "tools.reauthorise": "Re-authorize",
       "tools.save": "Save tools",
       "tools.saveFailed": "We couldn't save your tool selection. Try again.",
       "tools.saving": "Saving…",
@@ -4178,7 +4414,6 @@ window.__ModuleLoader__.load({
       "voice.consent.loading": "Loading privacy disclosure…",
       "voice.consent.noDetails": "No additional privacy details are available.",
       "voice.consent.stale": "The privacy disclosure changed. Review and confirm the updated terms to continue.",
-      "voice.consent.standardRetention": "Standard retention applies",
       "voice.consent.title": "Set up Voice Lock",
       "voice.consent.version": "Consent version {version}",
       "voice.consent.zeroRetention": "Zero-retention mode",
@@ -4201,7 +4436,7 @@ window.__ModuleLoader__.load({
       "voice.errors.network": "We couldn't reach Radient. Check your connection and try again.",
       "voice.lead": "Radient speech transcribes your dictated audio and keeps only your voice.",
       "voice.mic.back": "Back",
-      "voice.mic.deniedBody": "Allow microphone access for DeepSeek Harness in your system settings, then try again.",
+      "voice.mic.deniedBody": "Allow microphone access for this site in your browser, then try again.",
       "voice.mic.deniedTitle": "Microphone access is blocked.",
       "voice.mic.insecureBody": "Open DeepSeek Harness over a secure connection to set up Voice Lock.",
       "voice.mic.insecureTitle": "This page can't use the microphone.",
@@ -4250,8 +4485,6 @@ window.__ModuleLoader__.load({
       "voice.profiles.titleMany": "Voice profiles",
       "voice.profiles.titleOne": "Voice profile",
       "voice.profiles.useForDictation": "Use {label} for dictation",
-      "voice.profiles.vectors.one": "1 vector",
-      "voice.profiles.vectors.other": "{n} vectors",
       "voice.providerFailed": "Couldn't switch your dictation provider. Try again.",
       "voice.providerFallback": "your previous dictation provider",
       "voice.providerName": "Radient Voice Lock",
@@ -4274,7 +4507,7 @@ window.__ModuleLoader__.load({
       "voice.record.phraseQuiet": "Summarize the notes from this afternoon and tell me what needs attention before tomorrow morning.",
       "voice.record.phraseSample": "Show the recent updates for this workspace and highlight anything that still needs a decision.",
       "voice.record.quietInstruction": "Lean back slightly and say this a little more quietly.",
-      "voice.record.quietOptional": "One more recording, quieter and slightly off-axis, makes matching more reliable.",
+      "voice.record.quietOptional": "Now record the quieter clip to finish your voice profile.",
       "voice.record.recordQuiet": "Record quieter clip",
       "voice.record.requesting": "Waiting for microphone permission…",
       "voice.record.retakeQuiet": "Retake quieter clip",
@@ -4294,7 +4527,7 @@ window.__ModuleLoader__.load({
       "voice.record.tooShort": "That was a little short. Say the full phrase aloud and try again.",
       "voice.sample.added": "Mic sample added.",
       "voice.sample.failed": "Couldn't add this mic sample. Try again.",
-      "voice.sample.lead": "Record with the microphone you want this profile to recognise.",
+      "voice.sample.lead": "Record with the microphone you want this profile to recognize.",
       "voice.sample.title": "Add mic sample",
       "voice.sensitivity.failed": "Couldn't save sensitivity. Try again.",
       "voice.sensitivity.help.relaxed": "Easier to match in noisier environments.",
@@ -4335,7 +4568,20 @@ window.__ModuleLoader__.load({
       "voice.failClosed": "If Voice Lock can't match your voice, dictation is blocked.",
       "voice.currentProviderLine": "Current DSH dictation provider: {provider}",
       "voice.profiles.count.one": "1 voice profile",
-      "voice.profiles.count.other": "{n} voice profiles"
+      "voice.profiles.count.other": "{n} voice profiles",
+      "account.signInAgain": "Sign in again",
+      "account.signOut.residual": "The current access token stays valid until it expires. Disconnecting tools only ends them in this DeepSeek Harness; revoke access in Radient Console to end it elsewhere.",
+      "hub.org.teamPlanTitle": "The {org} private hub is part of the Team plan.",
+      "hub.org.teamPlanBody": "Share agents, skills, and teams privately with your organization.",
+      "hub.org.viewTeamPlan": "View Team plan",
+      "hub.org.noAccess": "You don't have access to {org}'s private hub.",
+      "hub.org.askAdmin": "Ask an organization owner or admin to upgrade.",
+      "voice.record.discardTitle": "Stop setting up Voice Lock?",
+      "voice.record.discardBody": "Your recordings won't be saved.",
+      "voice.record.keepRecording": "Keep recording",
+      "voice.record.discard": "Discard recordings",
+      "voice.record.back": "Back",
+      "voice.record.retakeNormal": "Retake normal clip"
     }
 
     // v1 ships the English source dictionary only. A missing zh dictionary

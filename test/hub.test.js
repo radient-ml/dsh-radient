@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import {
   createHubSkillProvider, deriveInstalledName, hubPathProblem, mapHubDetail, mapHubRow,
@@ -330,6 +330,57 @@ test('Hub search filters locally, validates org membership, and marks installed 
     res = await call(host, 'hub/search', { body: { kind: 'skill', visibility: 'org', tenantId: 'ten_home' } })
     assert.equal(res.status, 200)
     assert.deepEqual(res.body.value.items, [])
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('localTree marks a symlink inside an installed skill as unsafe without hashing the target', async () => {
+  const created = await createHost({
+    fetchImpl: async (url) => {
+      if (url === `${API_ORIGIN}/v1/tools/voice-profiles`) return apiSuccess({ profiles: [] })
+      if (url === `${API_ORIGIN}/v1/skills/sk1`) return apiSuccess(remoteDetail())
+      throw new Error(url)
+    },
+  })
+  try {
+    const installed = await installFixture(created.host)
+    const link = installed.body.value.link
+    const outside = path.join(created.dshHome, 'outside-secret.md')
+    await writeFile(outside, 'must not be hashed')
+    const linkPath = path.join(created.host.hubSkillsRoot, link.installedName, 'references', 'link.md')
+    await symlink(outside, linkPath)
+    const tree = await created.host.localTree(link.installedName)
+    assert.equal(tree.unsafe, true)
+    assert.equal(tree.files.some(file => file.path === 'references/link.md'), false)
+    assert.ok(tree.files.some(file => file.path === 'SKILL.md'))
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('hub uninstall unlinks a symlinked managed directory without touching its target', async () => {
+  const created = await createHost({
+    fetchImpl: async (url) => {
+      if (url === `${API_ORIGIN}/v1/tools/voice-profiles`) return apiSuccess({ profiles: [] })
+      if (url === `${API_ORIGIN}/v1/skills/sk1`) return apiSuccess(remoteDetail())
+      throw new Error(url)
+    },
+  })
+  try {
+    const installed = await installFixture(created.host)
+    const link = installed.body.value.link
+    const target = path.join(created.host.hubSkillsRoot, link.installedName)
+    const outside = path.join(created.dshHome, 'outside-dir')
+    await mkdir(outside)
+    await writeFile(path.join(outside, 'keep.txt'), 'keep me')
+    await rm(target, { recursive: true, force: true })
+    await symlink(outside, target)
+    const res = await call(created.host, 'hub/uninstall', { body: { linkId: link.id } })
+    assert.equal(res.status, 200)
+    assert.equal(await readFile(path.join(outside, 'keep.txt'), 'utf8'), 'keep me')
+    assert.equal((await created.host.buildState()).hub.linkCount, 0)
+    await assert.rejects(readFile(path.join(target, 'keep.txt')), error => error.code === 'ENOENT')
   } finally {
     await created.cleanup()
   }

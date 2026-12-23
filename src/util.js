@@ -37,12 +37,12 @@ export function errorResponse(status, code, message) {
 /** Message text from a SafeError (or a safe generic message for anything unexpected). */
 export function safeErrorBody(error) {
   if (error instanceof SafeError) return { status: error.status, code: error.code, message: error.message }
-  return { status: 500, code: 'internal_error', message: 'Something went wrong. Try again.' }
+  return { status: 500, code: 'internal_error', message: "Radient couldn't complete that request. Try again." }
 }
 
 export function toSafeError(error) {
   if (error instanceof SafeError) return error
-  return new SafeError(500, 'internal_error', 'Something went wrong. Try again.')
+  return new SafeError(500, 'internal_error', "Radient couldn't complete that request. Try again.")
 }
 
 /**

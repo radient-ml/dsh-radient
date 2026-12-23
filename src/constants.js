@@ -93,11 +93,14 @@ export const HUB_LIMITS = {
 export const VOICE_LIMITS = {
   maxClips: 2,
   maxClipBytes: 10 * 1024 * 1024,
-  maxLabelLength: 80,
+  maxLabelLength: 64,
 }
 export const BODY_LIMITS = {
   json: 64 * 1024,
-  voiceJson: 25 * 1024 * 1024,
+  // Two maximum-size clips are ~26.7 MiB as base64; leave room for the JSON
+  // envelope (label, consent version, sensitivity) so the body cap never
+  // rejects an otherwise valid two-clip enrolment before clip validation.
+  voiceJson: 32 * 1024 * 1024,
 }
 
 export const AUTH_ATTEMPT_TTL_MS = 10 * 60 * 1000

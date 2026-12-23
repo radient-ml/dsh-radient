@@ -1029,9 +1029,10 @@ export class RadientHost {
       invalid_audio: 'enrollment_audio_invalid',
       enrollment_multiple_speakers: 'enrollment_multi_speaker_detected',
     }
-    const enrollmentCode = reason
-      ? (reasonAliases[reason] ?? (/^enrollment_[a-z_]{2,40}$/.test(reason) ? reason : null))
-      : null
+    const alias = reason && Object.hasOwn(reasonAliases, reason) ? reasonAliases[reason] : null
+    const enrollmentCode = typeof alias === 'string' && alias
+      ? alias
+      : (typeof reason === 'string' && /^enrollment_[a-z_]{2,40}$/.test(reason) ? reason : null)
     if (status === 400 && enrollmentCode) return new SafeError(400, enrollmentCode, 'That recording could not be used. Try again.')
     if (status === 409 && rawCode === 'profile_limit_reached') {
       return new SafeError(409, 'profile_limit', 'You have reached the limit of voice profiles.')
@@ -1086,8 +1087,8 @@ export class RadientHost {
       'audio/flac': 'flac',
       'audio/x-flac': 'flac',
     }
-    const extension = MIME_EXTENSIONS[baseMime]
-    if (!extension) {
+    const extension = Object.hasOwn(MIME_EXTENSIONS, baseMime) ? MIME_EXTENSIONS[baseMime] : null
+    if (typeof extension !== 'string' || extension.length === 0) {
       throw new SafeError(400, 'invalid_audio', 'Voice Lock does not accept this audio format.')
     }
     const bytes = decodeBase64Strict(clip.dataBase64, {
@@ -1176,7 +1177,7 @@ export class RadientHost {
     const profileId = requireString(body.profileId, 'profileId', { min: 1, max: 200 })
     const payload = {}
     if (body.label !== undefined) {
-      const label = requireString(body.label, 'label', { min: 1, max: 64 }).trim()
+      const label = requireString(body.label, 'label', { min: 1, max: VOICE_LIMITS.maxLabelLength }).trim()
       if (!label) throw new SafeError(400, 'invalid_body', 'A profile label is required.')
       payload.label = label
     }

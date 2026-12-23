@@ -92,6 +92,10 @@ for (const forbidden of [
 check(constants.DEFAULT_ENABLED_TOOLS.join(',') === 'bridge,hub', 'default enabled tools')
 check(constants.scopesForTools(['bridge', 'hub']).join(' ') === 'mcp:read bridge:read bridge:write bridge:manage hub:read hub:write',
   'default scopes deterministic')
+check(constants.VOICE_LIMITS.maxLabelLength === 64, 'voice profile label cap is 64')
+const encodedClipBytes = Math.ceil(constants.VOICE_LIMITS.maxClipBytes / 3) * 4
+check(encodedClipBytes * 2 + 4096 <= constants.BODY_LIMITS.voiceJson,
+  'voice JSON body cap fits two max-size base64 clips plus overhead')
 
 const { RadientHost } = await import('../src/host.js')
 const host = new RadientHost({ ctx: { get() { return undefined }, logger: { warn() {}, info() {}, debug() {} } } })

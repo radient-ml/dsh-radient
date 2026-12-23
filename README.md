@@ -8,8 +8,9 @@ commercial licence from Radient. See [License](#license).
 
 ## Install
 
-1. Open **Plugins → Add plugin** in DeepSeek Harness and point it at this directory (a local checkout) or at the
-   published package `@radient-ml/dsh-radient`.
+1. Open **Plugins → Add plugin** in DeepSeek Harness and point it at this local checkout directory. The package
+   `@radient-ml/dsh-radient` is not published to npm yet, so there is no published-package install option at
+   this head.
 2. Enable the **Radient** row. The client half adds **Settings → Radient**.
 3. Open **Settings → Radient** and sign in.
 
@@ -51,11 +52,11 @@ unaffected. **Disconnect** removes the local MCP grant; a server-side revocation
 
 ## Features
 
-- **Account**: selected organization, memberships and plan summary, credits (total/held and per-source),
-  30-day usage, trial eligibility, and console links for billing, team, MCP, vault, guard, Bridge and usage.
-  A Team trial can be started only by an explicit confirmed user action through the owner POST route: the host
-  re-fetches eligibility, requires the same tenant + terms version, sends `terms_accepted: true`, then reloads
-  the overview. It is never started by an agent tool or automatically.
+- **Account**: selected organization, memberships and plan summary, credits (total and held), 30-day usage,
+  trial eligibility, and Console links for billing, team, MCP and usage. When an owner or admin is eligible,
+  **Start free 30-day Team trial** opens your organization's Team page in Radient Console, which owns the Terms
+  confirmation. The host also exposes an owner-only `POST /api/radient/trial/start` route with the same
+  eligibility and terms checks; the settings UI does not call it. The route is not exposed as an agent tool.
 - **Tools**: whitelisted MCP scopes (Team Bridge read/write/manage, Vault read, Guard read, Agent Hub read/write,
   account usage read; never deletes/crossing/integrations/guard write), on-demand tool loading, live status from
   DSH's MCP manager, authorization start/cancel, disconnect. Tool availability still depends on the organization's
@@ -100,7 +101,8 @@ mode is enabled — is shown verbatim from the server and is never claimed when 
   host is contacted. No API base is configurable in settings.
 - **DSH routes**: owner-only exact fetch routes under `/api/radient/*` (all mutations POST; the only GET reads
   are `state`, `voice/consent` and `voice/profiles`). They use `ctx.connection.fetch.register`; an authenticated
-  owner is required by Connection, and the plugin adds body caps (64 KiB JSON, 25 MiB voice JSON with base64),
+  owner is required by Connection, and the plugin adds body caps (64 KiB JSON, 32 MiB voice JSON — two 10 MiB
+  clips after base64 plus JSON overhead),
   strict body shapes and closed error envelopes `{ok:false,error:{code,message}}`.
 - **Preferences**: the DSH storage domain `radient_dsh` (global preferences + its `hub_links` table) when available
   — DSH 0.3.0-rc.5's storage-domain grammar is `/^[a-z][a-z0-9_]*$/`, so the contract's hyphenated
@@ -117,7 +119,9 @@ mode is enabled — is shown verbatim from the server and is never claimed when 
 - **Sign-out**: best-effort refresh-token revoke, delete the account record, clear caches/memberships, restore the
   previous speech selection if owned, and optionally (`disconnectTools: true`) ask DSH's MCP manager to sign out
   the `radient` server. The stateless access token may remain valid until its short expiry; MCP sign-out is local
-  (DSH does not revoke it remotely). The settings UI explains both.
+  (DSH does not revoke it remotely). The sign-out dialog explains this: the current access token stays valid until
+  it expires, and disconnecting tools only ends them in this DeepSeek Harness; revoke access in Radient Console
+  to end it elsewhere.
 - **Uninstall/reload**: effects remove the routes, MCP registration, speech provider, skill provider, timers and
   storage handle; the previous speech selection is restored when it is still ours. Installed Hub files are left
   for the user unless they explicitly uninstall — the plugin never deletes user-authored skills.
@@ -131,18 +135,27 @@ to its local state file automatically.
 
 ```sh
 node --check index.js
-for f in src/*.js test/*.js scripts/*.mjs; do node --check "$f"; done
+for f in src/*.js test/*.js test/*.mjs scripts/*.mjs; do node --check "$f"; done
 node --test test/*.test.js test/*.test.mjs
 node scripts/check.mjs        # syntax, manifest/locale JSON, dead-state/TODO scan, route/scope invariants
 ```
+
+Current run: `npm test` → 70 tests, 69 pass, 1 skipped (the optional storage-domain schema test
+skips when the two runtime dependencies are not installed in this checkout) and `node scripts/check.mjs`
+passes. In a throwaway `npm install` of the declared `zod@4.6.6` and
+`@deepseek-ai/dsh-storage-domain@0.3.0-rc.5`, all four store tests pass, including the real-domain schema
+validation. `pnpm-lock.yaml` pins the declared runtime dependency graph (and `pnpm-workspace.yaml` carries the
+minimum-release-age exclusions pnpm 12 added for the rc dependency).
 
 What the suite covers: scope whitelist/order and config clamps; PKCE/authorize URL/state/callback expiry; the full
 mock OAuth exchange + `/v1/me` verification and one-time callback cleanup; token refresh single-flight and
 rotation; proactive refresh, 401 refresh-retry and invalid_grant deletion; account overview partial-failure
 mapping and tenant validation; trial eligibility/terms guards; MCP registration entry and scope
-configure/re-register; Voice Lock acceptance/rejection metadata, WAV duration, exact multipart form fields,
-error mapping and the media-type whitelist; Voice Lock provider toggle/restore; Hub path/cap validation,
-frontmatter parsing, install atomic files, low-priority provider, sync update/local-modified/conflict and
+configure/re-register; DomainStore serialized global updates, round-trip link writes and the storage-domain
+payload schema; Voice Lock acceptance/rejection metadata, WAV duration, exact multipart form fields, label caps,
+prototype-key allowlist rejects, the two-max-clip body cap boundary, error mapping and the media-type whitelist;
+Voice Lock provider toggle/restore; Hub path/cap validation, frontmatter parsing, install atomic files,
+low-priority provider, symlink detection and symlink-safe uninstall, sync update/local-modified/conflict and
 uninstall. These are host unit/in-process tests; a full install into a live DSH profile and a real browser/account
 sign-in are QA steps performed outside this suite.
 
@@ -153,7 +166,10 @@ sign-in are QA steps performed outside this suite.
 - Voice Lock has no degraded passthrough, no streaming (the server path is batch) and no background-filtered
   badge; the DSH speech UI only sees localized `SpeechFailureCode`s, so setup guidance lives in the Radient
   settings card.
-- Trial start is a UI POST only; it is not exposed as an agent tool.
+- **Trial start** is not a settings form or an agent tool: **Start free 30-day Team trial** opens your
+  organization's Team page in Radient Console, which owns the Terms confirmation. The host also exposes the
+  owner-only `POST /api/radient/trial/start` route with the same eligibility and terms checks; the settings UI
+  does not call it.
 - DSH is at a release candidate: speech, settings slot, MCP manager and connection fetch are internal seams.
   Pin `engines.dsh` and re-check on rc bumps.
 

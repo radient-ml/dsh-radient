@@ -6,8 +6,8 @@
  * the contract's hyphenated domain name `radient-dsh` and its camelCase table
  * name `hubLinks`, so the on-disk identifiers are the valid lowercase
  * underscore forms `radient_dsh` / `hub_links`; record shapes and the public
- * state projection are unchanged. (Verified against 0.3.0-rc.5.)
- * whose zod schemas validate every stored record at open. If the packages or
+ * state projection are unchanged. (Verified against 0.3.0-rc.5.) Their zod
+ * schemas validate every stored record at open. If the packages or
  * the storageDomain service are unavailable, fall back to an atomic 0600 JSON
  * file under <dsh-home>/data/dsh-radient/state.json. A failure here must never
  * fail plugin activation — in the worst case we keep state in memory.
@@ -120,19 +120,32 @@ export class MemoryStore {
   async close() {}
 }
 
-class DomainStore {
+export class DomainStore {
   constructor(domain) {
     this.domain = domain
     this.table = domain.table('hub_links')
+    // DomainGlobal has no atomic update() (only get/set), so concurrent
+    // writeGlobal() callers would otherwise both read the same old value and
+    // the later set() would win, silently dropping the earlier mutation. This
+    // in-process queue serializes our read-modify-write transactions.
+    this.chain = Promise.resolve()
   }
 
   getGlobal() { return this.domain.global.get() }
 
+  enqueue(fn) {
+    const run = this.chain.then(fn)
+    this.chain = run.then(() => {}, () => {})
+    return run
+  }
+
   async updateGlobal(mutator) {
-    const current = this.domain.global.get()
-    const next = normalizeGlobalState(mutator(current))
-    await this.domain.global.set(next)
-    return next
+    return this.enqueue(async () => {
+      const current = this.domain.global.get()
+      const next = normalizeGlobalState(mutator(current))
+      await this.domain.global.set(next)
+      return next
+    })
   }
 
   listLinks() { return [...this.table.entries()].map(([, value]) => value) }
@@ -143,7 +156,10 @@ class DomainStore {
   }
 
   async deleteLink(id) { await this.table.delete(id) }
-  async close() { await this.domain.close() }
+  async close() {
+    await this.chain
+    await this.domain.close()
+  }
 }
 
 class FileStore {
