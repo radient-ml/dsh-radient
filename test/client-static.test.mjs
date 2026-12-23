@@ -188,6 +188,18 @@ test('CSS uses only allowed DSH alias tokens, no literal colours or host DOM wri
   assert.ok(source.includes('payload.ok === true'), 'envelope parsing missing')
 })
 
+test('the control reset cannot out-specify component colours (primary-button contrast regression)', () => {
+  const css = source.match(/const CSS = `([\s\S]*?)`\n/)[1]
+  // `.rd-root button` has class + element specificity and beat `.rd-btn-primary`,
+  // restoring inherited white text on the light brand fill in dark theme. Keep
+  // the reset at class-only specificity with :where, then let each class own
+  // its foreground.
+  assert.ok(css.includes('.rd-root :where(button, input, select, textarea) { font: inherit; color: inherit; }'))
+  assert.ok(!/^\.rd-root (?:button|input|select|textarea)[^{]*\{[^}]*color:/m.test(css))
+  assert.ok(css.includes('.rd-btn-primary { background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base);'))
+  assert.ok(css.includes('.rd-btn-danger { color: var(--dsw-alias-state-error-primary);'))
+})
+
 test('required user-facing states have keyed copy in the dictionary', () => {
   const { dictionary } = loadPlugin()
   const en = dictionary.en
