@@ -57,10 +57,14 @@ export const ACCOUNT_CREDENTIAL_KEY = 'dsh-radient/account'
 export const ACCOUNT_FORMAT = 'radient-dsh-account-v1'
 export const MCP_SERVER_NAME = 'radient'
 export const MCP_CREDENTIAL_KEY = 'mcp-client/radient'
+// Dedicated first-party OAuth client for Hosted MCP, distinct from the account
+// login client. It is a Radient-registered client, so the consent screen can
+// show the checked "Trusted by Radient" publisher state (not a DCR client).
+export const MCP_CLIENT_ID = 'dsh-radient-mcp'
 export const MCP_TOOL_LOADING = 'on-demand'
 
 export const VOICE_PROVIDER_ID = 'radient-voice-lock'
-export const VOICE_PROVIDER_NAME = 'Radient Voice Lock'
+export const VOICE_PROVIDER_NAME = 'Radient speech-to-text'
 export const VOICE_MODEL = 'scribe_v3'
 /** The DSH speech service requires every provider to accept the `auto` hint. */
 export const VOICE_LANGUAGES = [

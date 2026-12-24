@@ -16,9 +16,10 @@ import { mkdir, lstat, open as openFileHandle, readdir, readFile, rename, rm, un
 import os from 'node:os'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { spawn } from 'node:child_process'
 import {
   ACCOUNT_CREDENTIAL_KEY, ACCOUNT_FORMAT, ACCOUNT_SCOPE, API_ORIGIN, AUTH_ATTEMPT_TTL_MS,
-  BODY_LIMITS, CLIENT_ID, MCP_CREDENTIAL_KEY,
+  BODY_LIMITS, CLIENT_ID, MCP_CLIENT_ID, MCP_CREDENTIAL_KEY,
   MCP_SERVER_NAME, MCP_TOOL_LOADING, MCP_URL, READ_TIMEOUT_MS, REFRESH_SKEW_MS, REVOKE_TIMEOUT_MS,
   REVOKE_URL, TOKEN_URL, TOOL_IDS, VOICE_LIMITS, VOICE_MODEL, VOICE_PROVIDER_ID, WRITE_TIMEOUT_MS,
   normalizeEnabledTools, normalizeConfig, scopesForTools,
@@ -83,13 +84,14 @@ function htmlPageResponse(response, status, page) {
 }
 
 export class RadientHost {
-  constructor({ ctx, config, dshHome, fetchImpl, now, logger } = {}) {
+  constructor({ ctx, config, dshHome, fetchImpl, now, logger, openExternalImpl } = {}) {
     this.ctx = ctx
     this.config = normalizeConfig(config)
     this.dshHome = dshHome || process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
     this.hubSkillsRoot = path.join(this.dshHome, 'data', 'dsh-radient', 'hub', 'skills')
     this.fetchImpl = fetchImpl || globalThis.fetch
     this.now = now || (() => Date.now())
+    this.openExternalImpl = typeof openExternalImpl === 'function' ? openExternalImpl : null
     this.logger = logger || (() => { try { return ctx?.logger } catch { return undefined } })()
     this.global = normalizeGlobalState(undefined)
     this.store = null
@@ -172,7 +174,7 @@ export class RadientHost {
       if (this.global.voice.enabled) {
         await this.writeGlobal(global => ({
           ...global,
-          voice: { ...global.voice, enabled: false, previousSelection: null },
+          voice: { ...global.voice, enabled: false, voiceLockEnabled: false, previousSelection: null },
         }))
       }
     } catch { /* store may already be closing */ }
@@ -331,7 +333,7 @@ export class RadientHost {
     try {
       await this.writeGlobal(global => ({
         ...global,
-        voice: { ...global.voice, enabled: false, profileId: null, previousSelection: null },
+        voice: { ...global.voice, enabled: false, voiceLockEnabled: false, profileId: null, previousSelection: null },
       }))
     } catch { /* ignore */ }
     this.notifyVoiceState()
@@ -441,6 +443,54 @@ export class RadientHost {
 
   // --------------------------------------------------------------------- OAuth attempts
 
+  /**
+   * Open a Host-approved OAuth URL in the user's default browser. The DSH
+   * Desktop main window denies window.open after an awaited host request
+   * (Electron loses the click's user activation), so the Host does the OS open
+   * when the renderer explicitly asks for it. This is only called for a URL
+   * our own OAuth flow just minted.
+   */
+  async openExternalUrl(value) {
+    let url
+    try { url = new URL(value) } catch { return false }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false
+    if (url.username || url.password) return false
+    if (this.openExternalImpl) {
+      try {
+        await this.openExternalImpl(url.href)
+        return true
+      } catch { return false }
+    }
+    try {
+      let command
+      let args
+      if (process.platform === 'darwin') {
+        command = 'open'
+        args = [url.href]
+      } else if (process.platform === 'win32') {
+        command = 'cmd.exe'
+        args = ['/d', '/s', '/c', 'start "" "' + url.href.replaceAll('"', '%22') + '"']
+      } else {
+        command = 'xdg-open'
+        args = [url.href]
+      }
+      const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true })
+      // Only report browserOpened after the OS launcher actually spawned, so
+      // the renderer can still fall back to its manual/click-time path if the
+      // platform command is missing. child_process emits exactly one of these.
+      return await new Promise(resolve => {
+        let settled = false
+        const finish = (opened) => {
+          if (settled) return
+          settled = true
+          resolve(opened)
+        }
+        child.once('spawn', () => { child.unref(); finish(true) })
+        child.once('error', () => finish(false))
+      })
+    } catch { return false }
+  }
+
   cleanupAuthAttempt(attempt) {
     if (!attempt) return
     if (attempt.timer) clearTimeout(attempt.timer)
@@ -451,7 +501,8 @@ export class RadientHost {
   }
 
   async authStart(body) {
-    assertKeys(body, [])
+    assertKeys(body, ['openExternal'])
+    if (body.openExternal !== undefined) requireBoolean(body.openExternal, 'openExternal')
     const ws = this.service('webServer')
     if (!ws || typeof ws.getOrigin !== 'function') {
       throw new SafeError(503, 'web_server_unavailable', 'Radient sign-in is not available because the DSH web server is not running.')
@@ -500,7 +551,8 @@ export class RadientHost {
     }, AUTH_ATTEMPT_TTL_MS + 1000)
     timer.unref?.()
     attempt.timer = timer
-    return { authorizeUrl, attemptId, expiresAt }
+    const browserOpened = body.openExternal === true ? await this.openExternalUrl(authorizeUrl) : false
+    return { authorizeUrl, attemptId, expiresAt, ...(browserOpened ? { browserOpened: true } : {}) }
   }
 
   authCancel(body) {
@@ -617,7 +669,7 @@ export class RadientHost {
       await this.writeGlobal(global => ({
         ...global,
         selectedTenantId: null,
-        voice: { ...global.voice, enabled: false, profileId: null, previousSelection: null },
+        voice: { ...global.voice, enabled: false, voiceLockEnabled: false, profileId: null, previousSelection: null },
       }))
     } catch { /* ignore */ }
     if (body.disconnectTools === true) {
@@ -720,6 +772,7 @@ export class RadientHost {
     return {
       speechAvailable: Boolean(speech),
       enabled: this.global.voice.enabled === true,
+      voiceLockEnabled: this.global.voice.enabled === true && this.global.voice.voiceLockEnabled === true,
       providerId: VOICE_PROVIDER_ID,
       currentProviderId,
       currentProviderMode,
@@ -882,7 +935,7 @@ export class RadientHost {
       const dispose = manager.register(MCP_SERVER_NAME, {
         transport: 'streamable-http',
         url: MCP_URL,
-        oauth: { credentialKey: MCP_CREDENTIAL_KEY, scope: scopeString },
+        oauth: { credentialKey: MCP_CREDENTIAL_KEY, clientId: MCP_CLIENT_ID, scope: scopeString },
         toolLoading: MCP_TOOL_LOADING,
       })
       this.mcpRegistration = { dispose, scopeString }
@@ -915,7 +968,8 @@ export class RadientHost {
   }
 
   async toolsStart(body) {
-    assertKeys(body, [])
+    assertKeys(body, ['openExternal'])
+    if (body.openExternal !== undefined) requireBoolean(body.openExternal, 'openExternal')
     const manager = this.service('mcpManager')
     if (!manager || typeof manager.startAuthorization !== 'function') {
       throw new SafeError(503, 'service_unavailable', 'Radient tools are not available in this DSH build.')
@@ -933,6 +987,9 @@ export class RadientHost {
     if (view?.id !== undefined) result.attemptId = String(view.id)
     if (typeof view?.authorizationUrl === 'string') result.authorizationUrl = view.authorizationUrl
     if (typeof view?.lastError === 'string') result.lastError = toSafeText(view.lastError) ?? undefined
+    if (result.authorizationUrl && body.openExternal === true && await this.openExternalUrl(result.authorizationUrl)) {
+      result.browserOpened = true
+    }
     return result
   }
 
@@ -982,9 +1039,13 @@ export class RadientHost {
 
   getSpeechPreparationState() {
     if (!this.signedIn) return { phase: 'unavailable', reason: 'sign-in-required' }
-    if (this.voiceProfiles === null) this.refreshVoiceProfiles().catch(() => {})
-    if (!Array.isArray(this.voiceProfiles) || this.voiceProfiles.length === 0) {
-      return { phase: 'failed', message: 'Set up a Radient Voice Lock profile in Settings → Radient.' }
+    // Plain Radient STT needs no voice profile. Voice Lock is an explicit
+    // extra layer and does need one.
+    if (this.global.voice.voiceLockEnabled === true) {
+      if (this.voiceProfiles === null) this.refreshVoiceProfiles().catch(() => {})
+      if (!Array.isArray(this.voiceProfiles) || this.voiceProfiles.length === 0) {
+        return { phase: 'failed', message: 'Set up a Radient Voice Lock profile in Settings → Radient.' }
+      }
     }
     return { phase: 'ready' }
   }
@@ -1222,10 +1283,11 @@ export class RadientHost {
       const next = profiles?.find(item => item.isDefault)?.id ?? profiles?.[0]?.id ?? null
       await this.writeGlobal(global => ({ ...global, voice: { ...global.voice, profileId: next } }))
     }
-    if (this.global.voice.enabled && Array.isArray(profiles) && profiles.length === 0) {
-      await this.restoreVoiceSelectionIfOurs()
+    if (this.global.voice.voiceLockEnabled && Array.isArray(profiles) && profiles.length === 0) {
+      // Removing the last profile removes the Voice Lock layer, not Radient
+      // STT itself; the provider remains selected and usable without a filter.
       await this.writeGlobal(global => ({
-        ...global, voice: { ...global.voice, enabled: false, previousSelection: null },
+        ...global, voice: { ...global.voice, voiceLockEnabled: false, profileId: null },
       }))
     }
     this.notifyVoiceState()
@@ -1248,35 +1310,54 @@ export class RadientHost {
   }
 
   async voiceProviderSet(body) {
-    assertKeys(body, ['enabled', 'profileId'])
+    assertKeys(body, ['enabled', 'voiceLockEnabled', 'profileId'])
     requireBoolean(body.enabled, 'enabled')
+    if (body.voiceLockEnabled !== undefined) requireBoolean(body.voiceLockEnabled, 'voiceLockEnabled')
     if (body.profileId !== undefined && body.profileId !== null && typeof body.profileId !== 'string') {
       throw new SafeError(400, 'invalid_body', 'profileId must be a string or null.')
+    }
+    if (!body.enabled && body.voiceLockEnabled === true) {
+      throw new SafeError(400, 'invalid_body', 'Turn on Radient speech-to-text before turning on Voice Lock.')
     }
     if (body.enabled) {
       const speech = this.service('speechToText')
       if (!speech || typeof speech.configure !== 'function') {
-        throw new SafeError(503, 'service_unavailable', 'Voice input is not available in this DSH build.')
+        throw new SafeError(503, 'service_unavailable', 'Speech-to-text is not available in this DSH build.')
       }
       if (!this.signedIn) {
         if (!(await this.readAccountRecord())) throw new SafeError(401, 'sign_in_required', SIGN_IN_MESSAGE)
         this.signedIn = true
       }
-      let profiles
-      try { profiles = await this.refreshVoiceProfiles({ force: true }) } catch (error) {
-        if (error instanceof SafeError && error.status === 401) throw error
-        throw new SafeError(502, 'voice_unavailable', 'Could not load your Radient Voice Lock profiles.')
+      // `enabled` picks the Radient STT provider. Voice Lock is an orthogonal
+      // opt-in: it needs a voice profile but STT without it must not.
+      const wantsLock = body.voiceLockEnabled === undefined
+        ? (this.global.voice.enabled === true && this.global.voice.voiceLockEnabled === true)
+        : body.voiceLockEnabled === true
+      let profiles = this.voiceProfiles
+      if (wantsLock || body.profileId !== undefined) {
+        try { profiles = await this.refreshVoiceProfiles({ force: true }) } catch (error) {
+          if (error instanceof SafeError && error.status === 401) throw error
+          throw new SafeError(502, 'voice_unavailable', 'Could not load your Radient voice profiles.')
+        }
       }
-      if (!profiles || profiles.length === 0) {
-        throw new SafeError(400, 'profile_required', 'Set up a Radient Voice Lock profile first.')
-      }
-      let profileId = this.global.voice.profileId
-      if (body.profileId !== undefined) profileId = body.profileId
-      if (profileId !== null && !profiles.some(item => item.id === profileId)) {
+      let profileId = body.profileId !== undefined ? body.profileId : this.global.voice.profileId
+      if (wantsLock) {
+        if (!Array.isArray(profiles) || profiles.length === 0) {
+          throw new SafeError(400, 'profile_required', 'Set up a Radient Voice Lock profile first.')
+        }
+        if (profileId !== null && profileId !== undefined && !profiles.some(item => item.id === profileId)) {
+          if (body.profileId !== undefined) {
+            throw new SafeError(400, 'profile_not_found', 'That Radient Voice Lock profile could not be found.')
+          }
+          profileId = profiles.find(item => item.isDefault)?.id ?? profiles[0]?.id ?? null
+        }
+        if (profileId === null || profileId === undefined) {
+          profileId = profiles.find(item => item.isDefault)?.id ?? profiles[0]?.id ?? null
+        }
+      } else if (body.profileId !== undefined && profileId !== null
+          && Array.isArray(profiles) && profiles.length > 0
+          && !profiles.some(item => item.id === profileId)) {
         throw new SafeError(400, 'profile_not_found', 'That Radient Voice Lock profile could not be found.')
-      }
-      if (profileId === null || profileId === undefined) {
-        profileId = profiles.find(item => item.isDefault)?.id ?? profiles[0]?.id ?? null
       }
       let snapshot
       try { snapshot = speech.snapshot()?.selection } catch { snapshot = undefined }
@@ -1288,69 +1369,80 @@ export class RadientHost {
       const before = this.global.voice
       await this.writeGlobal(global => ({
         ...global,
-        voice: { enabled: true, profileId, previousSelection },
+        voice: { ...global.voice, enabled: true, voiceLockEnabled: wantsLock, profileId, previousSelection },
       }))
       try {
         await speech.configure({ providerId: VOICE_PROVIDER_ID, language })
       } catch {
         await this.writeGlobal(global => ({ ...global, voice: before }))
-        throw new SafeError(503, 'service_unavailable', 'Could not select Radient Voice Lock in DSH.')
+        throw new SafeError(503, 'service_unavailable', 'Could not select Radient speech-to-text in DSH.')
       }
       this.notifyVoiceState()
       return this.buildState()
     }
-    // Disabling: restore only if the current selection is still ours.
-    if (body.profileId !== undefined) {
-      const profileId = body.profileId === null ? null : requireString(body.profileId, 'profileId', { max: 200 })
-      await this.writeGlobal(global => ({ ...global, voice: { ...global.voice, profileId } }))
-    }
+    // Disabling the STT provider also drops the Voice Lock layer. Restore the
+    // previous selection only while the current selection is still ours.
+    let nextProfileId = this.global.voice.profileId
+    if (body.profileId !== undefined) nextProfileId = body.profileId === null ? null : requireString(body.profileId, 'profileId', { max: 200 })
     await this.restoreVoiceSelectionIfOurs()
     await this.writeGlobal(global => ({
-      ...global, voice: { ...global.voice, enabled: false, previousSelection: null },
+      ...global,
+      voice: { ...global.voice, enabled: false, voiceLockEnabled: false, profileId: nextProfileId, previousSelection: null },
     }))
     this.notifyVoiceState()
     return this.buildState()
   }
 
   async transcribeWithVoiceLock(input, signal) {
+    // The DSH speech provider is one entry point for two modes. Plain Radient
+    // STT is the default; Voice Lock is an explicit opt-in layer on the same
+    // billable endpoint. Never send voiceprint fields when the user has not
+    // opted into Voice Lock.
+    const voiceLock = this.global.voice.voiceLockEnabled === true
+    const surface = voiceLock ? 'Radient Voice Lock' : 'Radient speech-to-text'
     let payload
     try { payload = await this.readAccountRecord() } catch { payload = null }
-    if (!payload) throw speechError('sign-in-required', 'Sign in to Radient to use Voice Lock.')
+    if (!payload) throw speechError('sign-in-required', 'Sign in to Radient to use speech-to-text.')
     let token
     try { token = await this.getAccessToken() } catch {
-      throw speechError('sign-in-required', 'Sign in to Radient to use Voice Lock.')
+      throw speechError('sign-in-required', 'Sign in to Radient to use speech-to-text.')
     }
     const audio = input?.audio
     if (!(audio instanceof Uint8Array) || audio.byteLength === 0) {
       throw speechError('invalid-audio', 'The audio recording is not valid.')
     }
-    if (this.voiceProfiles === null) {
-      try { await this.refreshVoiceProfiles({ force: true }) } catch (error) {
-        if (error instanceof SafeError && error.status === 401) {
-          throw speechError('sign-in-required', 'Sign in to Radient to use Voice Lock.')
+    let profileId = null
+    if (voiceLock) {
+      if (this.voiceProfiles === null) {
+        try { await this.refreshVoiceProfiles({ force: true }) } catch (error) {
+          if (error instanceof SafeError && error.status === 401) {
+            throw speechError('sign-in-required', 'Sign in to Radient to use speech-to-text.')
+          }
+          throw speechError('service-error', 'Radient Voice Lock is unavailable right now.')
         }
-        throw speechError('service-error', 'Radient Voice Lock is unavailable right now.')
       }
-    }
-    if (!Array.isArray(this.voiceProfiles) || this.voiceProfiles.length === 0) {
-      throw speechError('service-error', 'Set up a Radient Voice Lock profile in Settings → Radient.')
-    }
-    let profileId = this.global.voice.profileId
-    if (profileId && !this.voiceProfiles.some(item => item.id === profileId)) {
-      try { await this.refreshVoiceProfiles({ force: true }) } catch { /* ignore */ }
-      if (!this.voiceProfiles.some(item => item.id === profileId)) {
-        throw speechError('service-error', 'The selected Radient Voice Lock profile no longer exists.')
+      if (!Array.isArray(this.voiceProfiles) || this.voiceProfiles.length === 0) {
+        throw speechError('service-error', 'Set up a Radient Voice Lock profile in Settings → Radient.')
       }
+      profileId = this.global.voice.profileId
+      if (profileId && !this.voiceProfiles.some(item => item.id === profileId)) {
+        try { await this.refreshVoiceProfiles({ force: true }) } catch { /* ignore */ }
+        if (!this.voiceProfiles.some(item => item.id === profileId)) {
+          throw speechError('service-error', 'The selected Radient Voice Lock profile no longer exists.')
+        }
+      }
+      if (profileId === null || profileId === undefined) profileId = 'default'
     }
-    if (profileId === null || profileId === undefined) profileId = 'default'
     const language = typeof input.language === 'string' ? input.language : 'auto'
     const makeForm = () => {
       const form = new FormData()
       form.append('file', new Blob([audio], { type: 'audio/wav' }), 'audio.wav')
-      form.append('speaker_isolation', 'voiceprint')
-      form.append('voice_profile_id', profileId)
-      form.append('isolation_fail_mode', 'closed')
-      form.append('model', VOICE_MODEL)
+      if (voiceLock) {
+        form.append('speaker_isolation', 'voiceprint')
+        form.append('voice_profile_id', profileId)
+        form.append('isolation_fail_mode', 'closed')
+        form.append('model', VOICE_MODEL)
+      }
       if (/^[a-z]{2}$/.test(language)) form.append('language', language)
       return form
     }
@@ -1368,26 +1460,26 @@ export class RadientHost {
     try {
       response = await doFetch(token)
     } catch (error) {
-      if (signal?.aborted) throw speechError('timeout', 'The Voice Lock transcription was cancelled.')
-      if (timeoutSignal.aborted || isAbortLike(error)) throw speechError('timeout', 'Radient Voice Lock timed out.')
+      if (signal?.aborted) throw speechError('timeout', `The ${surface} transcription was cancelled.`)
+      if (timeoutSignal.aborted || isAbortLike(error)) throw speechError('timeout', `${surface} timed out.`)
       throw speechError('service-unavailable', 'Could not reach Radient. Check your connection and try again.')
     }
     if (response.status === 401) {
       // Auth was rejected before processing, so one retry after a forced refresh is safe.
       let refreshed
       try { refreshed = await this.refreshAccessToken(true) } catch {
-        throw speechError('sign-in-required', 'Sign in to Radient to use Voice Lock.')
+        throw speechError('sign-in-required', 'Sign in to Radient to use speech-to-text.')
       }
       try {
         response = await doFetch(refreshed.accessToken)
       } catch (error) {
-        if (signal?.aborted) throw speechError('timeout', 'The Voice Lock transcription was cancelled.')
-        if (timeoutSignal.aborted || isAbortLike(error)) throw speechError('timeout', 'Radient Voice Lock timed out.')
+        if (signal?.aborted) throw speechError('timeout', `The ${surface} transcription was cancelled.`)
+        if (timeoutSignal.aborted || isAbortLike(error)) throw speechError('timeout', `${surface} timed out.`)
         throw speechError('service-unavailable', 'Could not reach Radient. Check your connection and try again.')
       }
       if (response.status === 401) {
         await this.handleAuthInvalidated()
-        throw speechError('sign-in-required', 'Sign in to Radient to use Voice Lock.')
+        throw speechError('sign-in-required', 'Sign in to Radient to use speech-to-text.')
       }
     }
     const inferenceSeconds = Math.max(0, (this.now() - started) / 1000)
@@ -1396,29 +1488,38 @@ export class RadientHost {
       let body = null
       try { body = await response.json() } catch { /* ignore */ }
       const code = body?.code
-      if (response.status === 402) throw speechError('quota-exceeded', 'Radient Voice Lock has no remaining credit.')
-      if (response.status === 429) throw speechError('rate-limited', 'Radient Voice Lock is rate limiting requests. Try again shortly.')
-      if (response.status === 408 || response.status === 504) throw speechError('timeout', 'Radient Voice Lock timed out.')
+      if (response.status === 402) throw speechError('quota-exceeded', `${surface} has no remaining credit.`)
+      if (response.status === 429) throw speechError('rate-limited', `${surface} is rate limiting requests. Try again shortly.`)
+      if (response.status === 408 || response.status === 504) throw speechError('timeout', `${surface} timed out.`)
       if (response.status === 400 || response.status === 413 || response.status === 415) {
         throw speechError('invalid-audio', 'Radient could not use this recording as audio.')
       }
       if (response.status === 500 || response.status === 503) {
-        throw speechError('service-unavailable', 'Radient Voice Lock is temporarily unavailable.')
+        throw speechError('service-unavailable', `${surface} is temporarily unavailable.`)
       }
       if (response.status === 403 && code === 'personal_auth_required') {
-        throw speechError('service-error', 'Voice Lock needs a personal Radient sign-in.')
+        throw speechError('service-error', 'Radient speech-to-text needs a personal Radient sign-in.')
       }
-      throw speechError('service-error', 'Radient Voice Lock could not transcribe this recording.')
+      throw speechError('service-error', `${surface} could not transcribe this recording.`)
     }
-    let body
-    try { body = await response.json() } catch {
-      throw speechError('service-error', 'Radient Voice Lock returned an unexpected response.')
+    let raw
+    try { raw = await response.json() } catch {
+      throw speechError('service-error', `${surface} returned an unexpected response.`)
     }
-    const verdict = evaluateVoiceLockResponse(body)
-    if (!verdict.accepted) {
-      throw speechError('service-error', 'Radient Voice Lock could not confirm that the transcript was filtered.')
+    // The account API returns its success envelope `{ msg, result }`. Read the
+    // result, not the envelope: speaker_isolation lives on the transcription.
+    const body = unwrapApiResult(raw)
+    if (voiceLock) {
+      const verdict = evaluateVoiceLockResponse(body)
+      if (!verdict.accepted) {
+        throw speechError('service-error', 'Radient Voice Lock could not confirm that the transcript was filtered.')
+      }
+      return { text: verdict.text, audioSeconds, inferenceSeconds }
     }
-    return { text: verdict.text, audioSeconds, inferenceSeconds }
+    if (!body || typeof body.text !== 'string') {
+      throw speechError('service-error', 'Radient speech-to-text returned an unexpected response.')
+    }
+    return { text: body.text, audioSeconds, inferenceSeconds }
   }
 
   // --------------------------------------------------------------------- Agent Hub API

@@ -255,3 +255,24 @@ test('a tool configuration error does not break state and unknown tool ids are r
     await created.cleanup()
   }
 })
+
+test('tools start opens the returned authorization URL from the Host when Desktop requests it', async () => {
+  const opened = []
+  const created = await createHost({ openExternalImpl: (url) => { opened.push(url) } })
+  try {
+    const manager = created.host.service('mcpManager') || null
+    // This test intentionally uses a minimal manager stub in the host context.
+    created.ctx.get = (name) => name === 'mcpManager' ? {
+      startAuthorization: async () => ({ id: 'attempt-1', phase: 'waiting-browser', authorizationUrl: 'https://console.radienthq.com/oauth/authorize?state=x' }),
+      list: () => [], cancelAuthorization: async () => {}, signOut: async () => {},
+    } : (name === 'credentials' ? created.credentials : undefined)
+    created.host.global.enabledTools = ['bridge']
+    const started = await created.host.toolsStart({ openExternal: true })
+    assert.equal(started.browserOpened, true)
+    assert.deepEqual(opened, ['https://console.radienthq.com/oauth/authorize?state=x'])
+    await created.host.toolsStart({})
+    assert.equal(opened.length, 1)
+  } finally {
+    await created.cleanup()
+  }
+})

@@ -1,6 +1,6 @@
 # Radient for DeepSeek Harness
 
-A **DeepSeek Harness (DSH) plugin** for Radient — the plugin for **Team Bridge, Vault, Guard, Agent Hub, Voice Lock speech-to-text (STT), Radient Pass account, credits and settings**. It adds the Radient settings section to DeepSeek Harness: sign in to your Radient account, review plan, credits and 30-day usage, connect Radient's hosted MCP tools, browse and auto-update Agent Hub skills, and use Radient Voice Lock as the DSH dictation provider.
+A **DeepSeek Harness (DSH) plugin** for Radient — the plugin for **Team Bridge, Vault, Guard, Agent Hub, Radient speech-to-text (STT) with optional Voice Lock, Radient Pass account, credits and settings**. It adds the Radient settings section to DeepSeek Harness: sign in to your Radient account, review plan, credits and 30-day usage, connect Radient's hosted MCP tools, browse and auto-update Agent Hub skills, and use Radient speech-to-text as the DSH dictation provider, with optional Voice Lock filtering.
 
 Search terms: DeepSeek Harness plugin, DSH plugin, Radient plugin, Team Bridge, Vault, Guard, Agent Hub, Voice Lock, voice input, STT, speech-to-text, MCP, OAuth, settings.
 
@@ -36,7 +36,7 @@ The bundle inserts one host row with non-secret settings:
 | Field | Default | Range | Meaning |
 |---|---|---|---|
 | `hubPollMinutes` | 30 | 5–1440 | How often links with **Update automatically** on are checked while the host runs |
-| `speechTimeoutMs` | 120000 | 10000–600000 | Timeout for Voice Lock requests and transcriptions |
+| `speechTimeoutMs` | 120000 | 10000–600000 | Timeout for Radient speech-to-text requests (including Voice Lock) |
 
 There is **no API-origin setting**. The API origin is a fixed constant (`https://api.radienthq.com`); making it
 configurable would create a token-phishing surface. For local testing only, process environment variables can
@@ -51,13 +51,18 @@ loopback redirect `<dsh web origin>/callback`.
 256-bit state, 10-minute single-use attempt and a temporary callback listener matching the exact loopback origin
 and `/callback`. The authorization code is exchanged server-side and the token is stored only in DSH's
 credentials record `dsh-radient/account`. The browser never receives an access or refresh token. The account
-grant is used for plan/credits/usage, the Team trial, Hub reads/installs and Voice Lock.
+grant is used for plan/credits/usage, the Team trial, Hub reads/installs and Radient speech-to-text (with optional Voice Lock). In DSH Desktop the
+client asks the Host to open the freshly minted authorization URL in the default browser (Electron denies
+`window.open` after an awaited request); other shells reserve a tab synchronously at the click and navigate it
+when the URL arrives. The waiting panel keeps the manual link as a fallback.
 
 **Radient tools** is a separate Hosted MCP OAuth grant, owned by DSH's MCP manager, for the single server named
 `radient` (`https://api.radienthq.com/mcp`). Choose tool groups (Team Bridge, Vault, Guard, Agent Hub, account
 usage); the plugin requests only the whitelisted scopes for those groups plus `mcp:read`, always as an explicit
-scope string. Connecting is never automatic on sign-in: the user sees the scopes and clicks Connect, which opens
-the console authorization page. Changing the scope selection requires a new authorization; the account sign-in is
+scope string. It uses its own registered OAuth client, `dsh-radient-mcp` (display name **DeepSeek Harness**), and
+the DSH MCP callback path, so the consent page is the checked **Trusted by Radient** publisher state rather than
+a self-registered dynamic client. This requires the `dsh-radient-mcp` client from [agent-server PR #856](https://github.com/radient-ml/agent-server/pull/856) to be deployed. Connecting is never automatic on sign-in: the user sees the scopes and clicks
+Connect, which opens the console authorization page. Changing the scope selection requires a new authorization; the account sign-in is
 unaffected. **Disconnect** removes the local MCP grant; a server-side revocation is done in the Radient console
 (MCP → Connected assistants).
 
@@ -83,31 +88,18 @@ unaffected. **Disconnect** removes the local MCP grant; a server-side revocation
   bundles are rejected (`bundle_unsupported`), and agents/teams are browse-only. **Manual publish/republish and
   auto-push are not implemented in this version**; the UI does not offer them and `/hub/link` rejects
   `autoPush: true` (`auto_push_unsupported`). Auto-pull/auto-push do not create new listings.
-- **Voice Lock**: a DSH speech provider (`radient-voice-lock`, cloud) that uses the personal account token and
-  the server-issued consent + disclosure (fetched fresh for enrollment). Profile create needs 1–2 recorded clips,
-  explicit consent and the current `consent_version`; profiles can be listed, renamed, re-sensitivity-set,
-  made default, sampled, tested and hard-deleted. Selecting the provider via the Voice Lock toggle captures the
-  previous DSH speech selection first and restores it on disable/sign-out/unload only while the selection is still
-  ours. Speech preparation reports live state: signed out → `unavailable` (`sign-in-required`), signed in with no
-  profile → `failed` with setup guidance, signed in with a profile → `ready`.
+- **Speech to text (Radient STT)**: a DSH speech provider (`radient-voice-lock`, cloud, displayed as **Radient speech-to-text**) that uses the personal account token. The **Use Radient speech-to-text** switch selects it with ordinary transcription — no voice profile and no speaker-isolation fields are required. Enabling captures the previous DSH speech selection first and restores it on disable, sign-out or unload only while the selection is still ours. Speech preparation reports live state: signed out → `unavailable` (`sign-in-required`), signed in → `ready` for plain STT, and signed in with Voice Lock on but no profile → `failed` with setup guidance.
+- **Voice Lock (optional)**: a separate **Use Voice Lock** switch layered on top of Radient STT. It requires a voice profile (create needs 1–2 recorded clips, explicit consent and the current server-issued `consent_version`; profiles can be listed, renamed, re-sensitivity-set, made default, sampled, tested and hard-deleted). When Voice Lock is on, the same billing endpoint receives `speaker_isolation=voiceprint`, `voice_profile_id=<selected or default>`, `isolation_fail_mode=closed` and `model=scribe_v3`. A user who only turns on Radient STT sends ordinary transcription requests and is not enrolled in a biometric filter. Deleting the last profile turns Voice Lock off but leaves Radient STT on.
 
-### Voice Lock privacy and fail-closed limit
+### Speech-to-text privacy and Voice Lock fail-closed limit
 
-Audio is sent only to Radient's `POST /v1/tools/transcriptions` with `speaker_isolation=voiceprint`,
-`voice_profile_id=<selected or default>`, `isolation_fail_mode=closed` and `model=scribe_v3`; it is never sent
-anywhere else or persisted by the plugin. Text is accepted only when a 200 response says
-`applied === true`, `mode === 'voiceprint'`, `degraded === false` and the outcome is `matched`,
-`no_target_speech` or `insufficient_audio`. Missing or contradictory isolation metadata throws a
-`SpeechTranscriptionError` (never returns the text). **Degraded passthrough is not offered in v1.** The
-transcription path does not automatically retry after a billable request; its only retry is one re-send after a
-401 that a token refresh cleared (the request was rejected before processing). Browser-recorded MediaRecorder
-clips (webm/ogg/mp4/mp3/flac/wav) are forwarded with their real content type and an appropriate filename; the
-DSH speech path sends canonical 16 kHz WAV. The server's consent disclosure — including whether zero-retention
-mode is enabled — is shown verbatim from the server and is never claimed when false.
+Plain Radient STT sends the recorded audio to Radient's `POST /v1/tools/transcriptions` with no speaker-isolation fields; standard speech recognition may include other voices and background speech. The UI says this next to the STT switch and says that audio is still sent to Radient when Voice Lock is on.
+
+When Voice Lock is on, text is accepted only when the transcription result says `applied === true`, `mode === 'voiceprint'`, `degraded === false` and the outcome is `matched`, `no_target_speech` or `insufficient_audio`. Missing or contradictory isolation metadata throws a `SpeechTranscriptionError` (never returns the text). The account API wraps its success payload in `{ msg, result }`; the plugin unwraps `result` before checking Voice Lock metadata. **Degraded passthrough is not offered in v1.** The transcription path does not automatically retry after a billable request; its only retry is one re-send after a 401 that a token refresh cleared (the request was rejected before processing). Browser-recorded MediaRecorder clips (webm/ogg/mp4/mp3/flac/wav) are forwarded with their real content type and an appropriate filename; the DSH speech path sends canonical 16 kHz WAV. The server's consent disclosure — including whether zero-retention mode is enabled — is shown verbatim from the server and is never claimed when false.
 
 ## Permissions, network and local data
 
-- **Network**: only Radient (`https://api.radienthq.com` for account API, Voice Lock, Hub and MCP; the OAuth
+- **Network**: only Radient (`https://api.radienthq.com` for account API, speech-to-text (including Voice Lock), Hub and MCP; the OAuth
   authorization page is on `https://console.radienthq.com`). Console links are ordinary external links. No other
   host is contacted. No API base is configurable in settings.
 - **DSH routes**: owner-only exact fetch routes under `/api/radient/*` (all mutations POST; the only GET reads
@@ -120,7 +112,7 @@ mode is enabled — is shown verbatim from the server and is never claimed when 
   `radient-dsh` domain and camelCase `hubLinks` table ids are spelled with underscores on disk; record shapes and
   the public state projection are unchanged —
   otherwise an atomic, validated 0600 file at `<dsh-home>/data/dsh-radient/state.json`. Only selected tenant,
-  enabled tool groups/scopes, Voice Lock enabled/profile id/previous selection, Hub auto-pull and installed-link
+  enabled tool groups/scopes, Radient STT enabled + Voice Lock opt-in/profile id/previous selection, Hub auto-pull and installed-link
   metadata/hashes live there. **No tokens, audio, embeddings or profile metadata are stored there.**
 - **Credentials**: `dsh-radient/account` (kind `grant`) holds the account grant payload only (format, client id,
   access/refresh tokens, expiry, scope, issuer) and is written/refreshed through DSH's serialized
@@ -151,7 +143,7 @@ node --test test/*.test.js test/*.test.mjs
 node scripts/check.mjs        # syntax, manifest/locale JSON, dead-state/TODO scan, route/scope invariants
 ```
 
-Current run: `npm test` → 73 tests, 72 pass, 1 skipped (the optional storage-domain schema test
+Current run: `npm test` → 80 tests, 79 pass, 1 skipped (the optional storage-domain schema test
 skips when the two runtime dependencies are not installed in this checkout) and `node scripts/check.mjs`
 passes. In a throwaway `npm install` of the declared `zod@4.6.6` and
 `@deepseek-ai/dsh-storage-domain@0.3.0-rc.5`, all four store tests pass, including the real-domain schema
@@ -165,7 +157,7 @@ mapping and tenant validation; trial eligibility/terms guards; MCP registration 
 configure/re-register; DomainStore serialized global updates, round-trip link writes and the storage-domain
 payload schema; Voice Lock acceptance/rejection metadata, WAV duration, exact multipart form fields, label caps,
 prototype-key allowlist rejects, the two-max-clip body cap boundary, error mapping and the media-type whitelist;
-Voice Lock provider toggle/restore; Hub path/cap validation, frontmatter parsing, install atomic files,
+plain STT vs Voice Lock form selection, wrapped transcription results, provider toggle/restore and the separate Voice Lock opt-in; Hub path/cap validation, frontmatter parsing, install atomic files,
 low-priority provider, symlink detection and symlink-safe uninstall, sync update/local-modified/conflict and
 uninstall. These are host unit/in-process tests; a full install into a live DSH profile and a real browser/account
 sign-in are QA steps performed outside this suite.
