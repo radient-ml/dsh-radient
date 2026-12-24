@@ -201,3 +201,20 @@ test('expired attempt is rejected and cleaned up', async () => {
     await created.cleanup()
   }
 })
+
+test('account auth start can open the authorize URL from the Host for DSH Desktop', async () => {
+  const opened = []
+  const created = await createHost({ webServer: createFakeWebServer(), openExternalImpl: (url) => { opened.push(url) } })
+  try {
+    const started = await created.host.authStart({ openExternal: true })
+    assert.equal(started.browserOpened, true)
+    assert.equal(opened.length, 1)
+    assert.equal(opened[0], started.authorizeUrl)
+    assert.match(opened[0], /^https:\/\/console\.radienthq\.com\/oauth\/authorize\?/)
+    await created.host.authStart({})
+    assert.equal(opened.length, 1, 'web clients opt in and use their own click-time browser opening')
+    await assert.rejects(created.host.authStart({ openExternal: 'yes' }), /openExternal/)
+  } finally {
+    await created.cleanup()
+  }
+})

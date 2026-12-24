@@ -126,7 +126,7 @@ export async function createHost(options = {}) {
   }
   const now = options.now ?? NOW
   const fetchImpl = options.fetchImpl ?? (async () => { throw new Error('unexpected network request in test') })
-  const host = new RadientHost({ ctx, config: options.config ?? { hubPollMinutes: 5, speechTimeoutMs: 10000 }, dshHome, fetchImpl, now: () => now })
+  const host = new RadientHost({ ctx, config: options.config ?? { hubPollMinutes: 5, speechTimeoutMs: 10000 }, dshHome, fetchImpl, now: () => now, openExternalImpl: options.openExternalImpl })
   await host.init()
   return {
     host,

@@ -222,7 +222,14 @@ test('required user-facing states have keyed copy in the dictionary', () => {
     'hub.bundleUnsupported',
     'hub.installedView.autoUpdate',
     'hub.installedView.stateLocalModified',
-    'voice.toggle',
+    'voice.sttTitle',
+    'voice.sttToggle',
+    'voice.sttOn',
+    'voice.sttOff',
+    'voice.lockTitle',
+    'voice.lockToggle',
+    'voice.lockOn',
+    'voice.lockOff',
     'voice.notAuth',
     'voice.consent.checkbox',
     'voice.record.start',
@@ -238,4 +245,15 @@ test('required user-facing states have keyed copy in the dictionary', () => {
   assert.match(en['account.signOut.body'], /unless you check the box below, they stay connected/i)
   assert.match(en['hub.cautionSkill'], /invoked by your agent automatically/i)
   assert.match(en['hub.cautionSkill'], /Auto-updates can change the instructions/i)
+  // Desktop OAuth: the Host opens the default browser because window.open
+  // loses user activation after the awaited host call. Both auth entry points
+  // must opt in, and a Host-opened URL must not be opened a second time.
+  assert.equal((source.match(/openExternal: isDesktopShell\(\)/g) || []).length, 2)
+  assert.equal((source.match(/if \(value\.browserOpened !== true\) openBrowserUrl\(/g) || []).length, 2)
+  assert.match(source, /function openBrowserPopup\(\)/)
+  assert.match(source, /const popup = openBrowserPopup\(\)/)
+  // Radient STT and Voice Lock are independent, explicit switches.
+  assert.match(source, /voice\.sttToggle/)
+  assert.match(source, /voice\.lockToggle/)
+  assert.match(source, /voiceLockEnabled: wantsLock/)
 })

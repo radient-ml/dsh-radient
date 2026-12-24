@@ -26,7 +26,7 @@ export function defaultGlobalState() {
     selectedTenantId: null,
     enabledTools: [...DEFAULT_ENABLED_TOOLS],
     toolScopes: scopesForTools(DEFAULT_ENABLED_TOOLS),
-    voice: { enabled: false, profileId: null, previousSelection: null },
+    voice: { enabled: false, voiceLockEnabled: false, profileId: null, previousSelection: null },
     hub: { autoPull: true },
   }
 }
@@ -60,6 +60,10 @@ export function normalizeGlobalState(raw) {
     toolScopes: scopesForTools(enabledTools),
     voice: {
       enabled: voice.enabled === true,
+      // `enabled` is the Radient speech-to-text provider. Voice Lock is a
+      // separate, explicit opt-in; an old stored state that only had the
+      // former single toggle migrates to STT on and Voice Lock off.
+      voiceLockEnabled: voice.enabled === true && voice.voiceLockEnabled === true,
       profileId: typeof voice.profileId === 'string' && voice.profileId ? voice.profileId : null,
       previousSelection: validPreviousSelection(voice.previousSelection),
     },
@@ -294,6 +298,7 @@ export function buildDomainSpec(defineDomain, domainTable, z) {
         toolScopes: z.array(z.string()).default(defaults.toolScopes),
         voice: z.object({
           enabled: z.boolean().default(false),
+          voiceLockEnabled: z.boolean().default(false),
           profileId: z.string().nullable().default(null),
           previousSelection: previousSelection.default(null),
         }).default(defaults.voice),

@@ -73,6 +73,8 @@ test('index.apply wires routes, MCP, speech and skills providers through injecte
     assert.equal(body.value.tools.enabledTools.includes('hub'), true)
 
     assert.ok(mcpManager.calls.some(item => item.op === 'register' && item.name === 'radient'))
+    const mcpRegister = mcpManager.calls.find(item => item.op === 'register' && item.name === 'radient')
+    assert.equal(mcpRegister.entry.oauth.clientId, 'dsh-radient-mcp')
     assert.equal(speech.providers.length, 1)
     assert.equal(speech.providers[0].info.id, 'radient-voice-lock')
     assert.equal(speech.providers[0].info.location, 'cloud')

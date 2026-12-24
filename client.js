@@ -285,9 +285,39 @@ window.__ModuleLoader__.load({
       return 'installed'
     }
 
-    function openBrowserUrl(url) {
+    // Opening a URL after an awaited host request loses the browser's user
+    // activation, so Chrome/Electron may silently block it. Reserve the browser
+    // tab inside the click gesture, sever its opener, then navigate it once the
+    // host returns the authorization URL.
+    function openBrowserPopup() {
+      try {
+        const popup = window.open('about:blank', '_blank')
+        if (!popup) return null
+        try { popup.opener = null } catch (cause) {}
+        return popup
+      } catch (cause) {
+        return null
+      }
+    }
+
+    function discardBrowserPopup(popup) {
+      if (!popup || popup.closed) return
+      try { popup.close() } catch (cause) {}
+    }
+
+    function openBrowserUrl(url, popup) {
       const safe = safeUrl(url)
-      if (!safe) return false
+      if (!safe) {
+        discardBrowserPopup(popup)
+        return false
+      }
+      if (popup && !popup.closed) {
+        try {
+          // opener was severed when the blank tab was reserved.
+          popup.location.href = safe
+          return true
+        } catch (cause) { /* fall back to a direct open below */ }
+      }
       try {
         // Always noopener: the opened page gets no handle on the DSH window.
         window.open(safe, '_blank', 'noopener')
@@ -1823,6 +1853,8 @@ window.__ModuleLoader__.load({
       const pendingVoiceFocusRef = useRef(null)
       const switchLabelId = useId()
       const switchHelpId = useId()
+      const lockLabelId = useId()
+      const lockHelpId = useId()
       const sensitivityPrefix = useId()
 
       useEffect(function () {
@@ -1845,6 +1877,7 @@ window.__ModuleLoader__.load({
 
       const speechAvailable = voice.speechAvailable === true
       const enabled = voice.enabled === true
+      const voiceLockEnabled = voice.voiceLockEnabled === true && enabled
       const providerId = voice.providerId || OUR_PROVIDER_ID
       const currentProviderId = voice.currentProviderId || null
       const currentProviderMode = voice.currentProviderMode || null
@@ -1865,17 +1898,21 @@ window.__ModuleLoader__.load({
         return profiles.length > 0 && profiles[0].id ? profiles[0].id : null
       })()
 
-      async function setProvider(nextEnabled, explicitProfileId) {
+      async function setProvider(nextEnabled, nextVoiceLockEnabled, explicitProfileId) {
         if (busy) return
         setBusy('provider')
         setActionError(null)
         try {
-          const body = { enabled: nextEnabled }
-          if (nextEnabled) body.profileId = explicitProfileId || voice.profileId || defaultProfileId || null
+          // `enabled` is Radient STT. Voice Lock is sent separately so the
+          // default is standard speech-to-text, never an implicit biometric
+          // filter. Turning STT off always drops the Voice Lock layer too.
+          const wantsLock = nextEnabled === true && (nextVoiceLockEnabled === undefined ? voiceLockEnabled : nextVoiceLockEnabled === true)
+          const body = { enabled: nextEnabled === true, voiceLockEnabled: wantsLock }
+          if (wantsLock) body.profileId = explicitProfileId || voice.profileId || defaultProfileId || null
           await apiRequest('voice/provider', 'POST', body)
           const latest = await refreshState()
           if (nextEnabled) {
-            announce(t('voice.onDone'))
+            announce(t(wantsLock ? 'voice.lockOnDone' : 'voice.onDone'))
           } else {
             const nextVoice = latest && latest.voice ? latest.voice : null
             const nextProvider = nextVoice && (nextVoice.currentProviderId || nextVoice.providerId)
@@ -1911,11 +1948,18 @@ window.__ModuleLoader__.load({
         announce(t('voice.profiles.created'))
         if (!speechAvailable) return
         const v = latest && latest.voice ? latest.voice : null
-        if (v && v.enabled) return
+        // Enrolling a profile passes through the explicit consent screen, so
+        // finish the opt-in flow by turning on STT + Voice Lock. Merely
+        // enabling STT does not turn Voice Lock on.
+        if (v && v.enabled && v.voiceLockEnabled) return
         try {
-          await apiRequest('voice/provider', 'POST', { enabled: true, profileId: (profile && profile.id) || (v && v.profileId) || null })
+          await apiRequest('voice/provider', 'POST', {
+            enabled: true,
+            voiceLockEnabled: true,
+            profileId: (profile && profile.id) || (v && v.profileId) || null,
+          })
           latest = await refreshState()
-          if (latest && latest.voice && latest.voice.enabled) announce(t('voice.onDone'))
+          if (latest && latest.voice && latest.voice.enabled && latest.voice.voiceLockEnabled) announce(t('voice.lockOnDone'))
         } catch (err) {
           if (mountedRef.current) setActionError(errorText(err, t, 'voice.providerFailed'))
         }
@@ -1938,15 +1982,9 @@ window.__ModuleLoader__.load({
           pendingVoiceFocusRef.current = wasLast ? 'rd-voice-setup-empty' : 'rd-voice-profiles-title'
           setModal(null)
           profilesRes.reload()
-          let latest = await refreshState()
-          if (wasLast && voice.enabled) {
-            try {
-              await apiRequest('voice/provider', 'POST', { enabled: false })
-              latest = await refreshState()
-            } catch (err) {
-              if (mountedRef.current) setActionError(errorText(err, t, 'voice.providerFailed'))
-            }
-          }
+          // Deleting the last profile drops Voice Lock but leaves Radient STT
+          // selected and usable; the host already persisted that transition.
+          await refreshState()
           announce(t('voice.profiles.deleted'))
         } catch (err) {
           if (mountedRef.current) setDeleteError(errorText(err, t, 'voice.error.generic'))
@@ -1955,18 +1993,24 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const helperText = !speechAvailable
+      const sttHelperText = !speechAvailable
         ? t('voice.speechUnavailable')
-        : (profilesRes.loading && !profilesRes.data)
-          ? t('voice.profiles.loading')
-          : profilesRes.error && !profilesRes.data
-            ? t('voice.profiles.loadFailed')
-            : profiles.length === 0
-              ? t('voice.needsProfile')
-              : enabled
-                ? (mismatch ? t('voice.currentOther', { provider: providerLabel(currentProviderId) }) : t('voice.toggleOn'))
-                : t('voice.toggleOff', { provider: currentProviderId ? providerLabel(currentProviderId) : t('voice.providerFallback') })
-      const canToggle = speechAvailable && profiles.length > 0 && !busy
+        : enabled
+          ? t('voice.sttOn')
+          : t('voice.sttOff', { provider: currentProviderId ? providerLabel(currentProviderId) : t('voice.providerFallback') })
+      const lockHelperText = !speechAvailable
+        ? t('voice.speechUnavailable')
+        : !enabled
+          ? t('voice.lockNeedsStt')
+          : (profilesRes.loading && !profilesRes.data)
+            ? t('voice.profiles.loading')
+            : profilesRes.error && !profilesRes.data
+              ? t('voice.profiles.loadFailed')
+              : profiles.length === 0
+                ? t('voice.lockNeedsProfile')
+                : voiceLockEnabled ? t('voice.lockOn') : t('voice.lockOff')
+      const canToggle = speechAvailable && !busy
+      const canLockToggle = speechAvailable && enabled && profiles.length > 0 && !busy
 
       const modalElement = (function () {
         if (!modal) return null
@@ -2149,44 +2193,62 @@ window.__ModuleLoader__.load({
 
       return h('div', { className: 'rd-panel' },
         actionError ? h(Notice, { t: t, tone: 'error', role: 'alert' }, h('span', { className: 'rd-body' }, actionError)) : null,
+        !speechAvailable
+          ? h(Notice, { t: t, tone: 'info' },
+              h('span', { className: 'rd-body' }, t('voice.speechUnavailable')),
+              h('span', { className: 'rd-small' }, t('voice.speechUnavailableHelp'))
+            )
+          : null,
         h('section', { className: 'rd-card rd-stack' },
           h('div', { className: 'rd-switch-row' },
             h('div', { className: 'rd-stack', style: { gap: '2px' } },
-              h('div', { className: 'rd-card-title', id: switchLabelId }, t('voice.toggle')),
-              h('p', { className: 'rd-body' }, t('voice.lead')),
-              h('p', { className: 'rd-small' }, t('voice.notAuth')),
-              h('p', { className: 'rd-small' }, t('voice.failClosed'))
+              h('div', { className: 'rd-card-title', id: switchLabelId }, t('voice.sttTitle')),
+              h('p', { className: 'rd-body' }, t('voice.sttLead')),
+              h('p', { className: 'rd-small' }, t('voice.sttBackground'))
             ),
             h(Switch, {
               t: t,
               checked: enabled,
-              onChange: function (next) { if (!busy) setProvider(next) },
-              label: t('voice.toggle'),
+              onChange: function (next) { if (!busy) setProvider(next, next ? voiceLockEnabled : false) },
+              label: t('voice.sttToggle'),
               disabled: !canToggle,
               describedBy: switchHelpId,
             })
           ),
-          h('p', { id: switchHelpId, className: 'rd-small' }, helperText),
+          h('p', { id: switchHelpId, className: 'rd-small' }, sttHelperText),
           profilesRes.data
             ? h('p', { className: 'rd-small' }, plural(t, 'voice.profiles.count', profiles.length) + ' · ' + t('voice.currentProviderLine', { provider: providerLabel(currentProviderId || providerId) }))
-            : null,
-          !speechAvailable
-            ? h(Notice, { t: t, tone: 'info' },
-                h('span', { className: 'rd-body' }, t('voice.speechUnavailable')),
-                h('span', { className: 'rd-small' }, t('voice.speechUnavailableHelp'))
-              )
             : null,
           mismatch
             ? h(Notice, { t: t, tone: 'warn' },
                 h('span', { className: 'rd-body' }, t('voice.currentOther', { provider: providerLabel(currentProviderId) })),
                 h('div', { className: 'rd-actions' },
-                  h('button', { type: 'button', className: 'rd-btn rd-btn-sm', disabled: !!busy, onClick: function () { setProvider(true) } }, t('voice.useVoiceLock'))
+                  h('button', { type: 'button', className: 'rd-btn rd-btn-sm', disabled: !!busy, onClick: function () { setProvider(true, voiceLockEnabled) } }, t('voice.useStt'))
                 )
               )
             : null,
           enabled && currentProviderMode === 'explicit' && currentProviderId === null
             ? h('p', { className: 'rd-small' }, t('voice.providerUnknown'))
             : null
+        ),
+        h('section', { className: 'rd-card rd-stack' },
+          h('div', { className: 'rd-switch-row' },
+            h('div', { className: 'rd-stack', style: { gap: '2px' } },
+              h('div', { className: 'rd-card-title', id: lockLabelId }, t('voice.lockTitle')),
+              h('p', { className: 'rd-body' }, t('voice.lockLead')),
+              h('p', { className: 'rd-small' }, t('voice.notAuth')),
+              h('p', { className: 'rd-small' }, t('voice.failClosed'))
+            ),
+            h(Switch, {
+              t: t,
+              checked: voiceLockEnabled,
+              onChange: function (next) { if (!busy) setProvider(true, next) },
+              label: t('voice.lockToggle'),
+              disabled: !canLockToggle,
+              describedBy: lockHelpId,
+            })
+          ),
+          h('p', { id: lockHelpId, className: 'rd-small' }, lockHelperText)
         ),
         h('section', { className: 'rd-group' },
           h('div', { className: 'rd-row' },
@@ -2949,13 +3011,24 @@ window.__ModuleLoader__.load({
 
       async function startAuthorization() {
         if (busy) return
+        // Must run synchronously in the click turn, before the awaited route.
+        const popup = openBrowserPopup()
         setPhase('starting')
         setError(null)
         try {
-          const value = await apiRequest('tools/start', 'POST', {})
-          if (value && typeof value.authorizationUrl === 'string' && value.authorizationUrl) openBrowserUrl(value.authorizationUrl)
+          const value = await apiRequest('tools/start', 'POST', { openExternal: isDesktopShell() })
+          if (value && typeof value.authorizationUrl === 'string' && value.authorizationUrl) {
+            // DSH Desktop denies window.open outside the click turn; the Host
+            // already opened the default browser there. Other shells use the
+            // tab reserved synchronously above.
+            if (value.browserOpened !== true) openBrowserUrl(value.authorizationUrl, popup)
+            else discardBrowserPopup(popup)
+          } else {
+            discardBrowserPopup(popup)
+          }
           await refreshState()
         } catch (err) {
+          discardBrowserPopup(popup)
           if (mountedRef.current) setError(err)
         } finally {
           if (mountedRef.current) setPhase('idle')
@@ -3637,20 +3710,20 @@ window.__ModuleLoader__.load({
             h('span', { className: 'rd-small' }, errorText(signIn && signIn.error, t, 'signIn.failed'))
           ),
           h('div', { className: 'rd-actions' },
-            h('button', { type: 'button', id: 'rd-signin-button', className: 'rd-btn rd-btn-primary', onClick: onStart }, t('signIn.tryAgain'))
+            h('button', { type: 'button', id: 'rd-signin-button', className: 'rd-btn rd-btn-primary', onClick: function () { onStart() } }, t('signIn.tryAgain'))
           )
         )
       } else if (expired) {
         stateBlock = h('div', { className: 'rd-stack' },
           h(Notice, { t: t, tone: 'error', role: 'alert' }, h('span', { className: 'rd-body' }, t('signIn.expired'))),
           h('div', { className: 'rd-actions' },
-            h('button', { type: 'button', id: 'rd-signin-button', className: 'rd-btn rd-btn-primary', onClick: onStart }, t('signIn.button'))
+            h('button', { type: 'button', id: 'rd-signin-button', className: 'rd-btn rd-btn-primary', onClick: function () { onStart() } }, t('signIn.button'))
           )
         )
       } else {
         stateBlock = h('div', { className: 'rd-stack' },
           h('div', { className: 'rd-actions' },
-            h('button', { type: 'button', id: 'rd-signin-button', className: 'rd-btn rd-btn-primary', onClick: onStart }, t('signIn.button'))
+            h('button', { type: 'button', id: 'rd-signin-button', className: 'rd-btn rd-btn-primary', onClick: function () { onStart() } }, t('signIn.button'))
           ),
           h('p', { className: 'rd-small' }, t('signIn.helper'))
         )
@@ -3903,10 +3976,11 @@ window.__ModuleLoader__.load({
         wasSignedInRef.current = signedIn
       }, [signedIn])
 
-      const startSignIn = useCallback(async function () {
+      const startSignIn = useCallback(async function (providedPopup) {
+        const popup = providedPopup === undefined ? openBrowserPopup() : providedPopup
         setSignIn({ phase: 'starting' })
         try {
-          const value = await apiRequest('auth/start', 'POST', {})
+          const value = await apiRequest('auth/start', 'POST', { openExternal: isDesktopShell() })
           const authorizeUrl = value && typeof value.authorizeUrl === 'string' ? safeUrl(value.authorizeUrl) : null
           const expiresAt = toEpochMs(value && value.expiresAt) || (Date.now() + FINISH_DEFAULT_MS)
           setSignIn({
@@ -3915,14 +3989,23 @@ window.__ModuleLoader__.load({
             authorizeUrl: authorizeUrl || undefined,
             expiresAt: expiresAt,
           })
-          if (authorizeUrl) openBrowserUrl(authorizeUrl)
+          if (authorizeUrl) {
+            if (value.browserOpened !== true) openBrowserUrl(authorizeUrl, popup)
+            else discardBrowserPopup(popup)
+          } else {
+            discardBrowserPopup(popup)
+          }
           refreshState().catch(function () {})
         } catch (err) {
+          discardBrowserPopup(popup)
           setSignIn({ phase: 'error', error: err })
         }
       }, [refreshState])
 
       const signInAgain = useCallback(async function () {
+        // Reserve the tab before any await: this click does refresh/sign-out
+        // work first and would otherwise lose the browser's user activation.
+        const popup = openBrowserPopup()
         // A 401 account response means the Host has usually already cleared
         // the credential. Refresh first; if a stale local record is still
         // there, clear it without touching tools so the sign-in gate can run.
@@ -3933,7 +4016,7 @@ window.__ModuleLoader__.load({
           try { await apiRequest('auth/signout', 'POST', { disconnectTools: false }) } catch (err) {}
           try { await refreshState() } catch (err) {}
         }
-        try { await startSignIn() } catch (err) {}
+        try { await startSignIn(popup) } catch (err) { discardBrowserPopup(popup) }
       }, [refreshState, startSignIn])
 
       const cancelSignIn = useCallback(async function () {
@@ -4411,8 +4494,23 @@ window.__ModuleLoader__.load({
       "tools.tool.vault.desc": "See team credentials and open them in Radient Console. Secret values never enter the conversation.",
       "tools.tool.vault.name": "Vault",
       "tools.unavailable": "Radient tools aren't available in this DeepSeek Harness session.",
-      "voice.about": "About Voice Lock",
-      "voice.aboutBody": "Enrollment audio is processed in memory and discarded. Radient stores an encrypted voiceprint for each profile. Dictation audio goes to Radient's speech service.",
+      "voice.about": "About Radient speech-to-text and Voice Lock",
+      "voice.aboutBody": "Radient speech-to-text sends your dictated audio to Radient's speech service. Enrollment audio is processed in memory and discarded; Radient stores an encrypted voiceprint for each profile. With Voice Lock on, audio is still sent to Radient, but only your enrolled voice is transcribed.",
+      "voice.sttTitle": "Radient speech-to-text",
+      "voice.sttLead": "Use Radient's speech-to-text for dictation in DeepSeek Harness. Audio you record is sent to Radient's speech service for transcription.",
+      "voice.sttBackground": "Standard speech recognition may include other voices and background speech in your recording. Voice Lock below can filter for your enrolled voice.",
+      "voice.sttToggle": "Use Radient speech-to-text for dictation",
+      "voice.sttOn": "On — dictation uses Radient speech-to-text.",
+      "voice.sttOff": "Off — dictation uses {provider}.",
+      "voice.useStt": "Use Radient speech-to-text",
+      "voice.lockTitle": "Voice Lock",
+      "voice.lockLead": "Voice Lock is optional. It filters Radient speech-to-text so only your enrolled voice is transcribed. Audio is still sent to Radient for processing.",
+      "voice.lockToggle": "Use Voice Lock for dictation",
+      "voice.lockOn": "On — dictation is filtered to your enrolled voice.",
+      "voice.lockOff": "Off — Radient speech-to-text will transcribe the recording normally.",
+      "voice.lockNeedsStt": "Turn on Radient speech-to-text above first.",
+      "voice.lockNeedsProfile": "Set up a voice profile to turn on Voice Lock.",
+      "voice.lockOnDone": "Voice Lock is on for dictation.",
       "voice.consent.agree": "Agree and start recording",
       "voice.consent.checkbox": "I understand and consent to enrolling my voiceprint (v{version}).",
       "voice.consent.fieldsLabel": "Full privacy disclosure",
@@ -4433,7 +4531,7 @@ window.__ModuleLoader__.load({
       "voice.consent.title": "Set up Voice Lock",
       "voice.consent.version": "Consent version {version}",
       "voice.consent.zeroRetention": "Zero-retention mode",
-      "voice.currentOther": "Voice Lock is on, but DeepSeek Harness is using {provider} for dictation.",
+      "voice.currentOther": "Radient speech-to-text is on, but DeepSeek Harness is using {provider} for dictation.",
       "voice.defaultChanged": "Default voice profile changed.",
       "voice.defaultFailed": "Couldn't change the default voice profile. Try again.",
       "voice.error.clipped": "That was too loud for your microphone. Move back a little and try again.",
@@ -4443,14 +4541,13 @@ window.__ModuleLoader__.load({
       "voice.error.limit": "You've reached the limit of voice profiles. Delete one to add another.",
       "voice.error.lowSnr": "There's too much background noise. Move closer to your microphone or find a quieter spot, then try again.",
       "voice.error.multiSpeaker": "More than one voice was detected. Record on your own in a quiet spot and try again.",
-      "voice.error.personalAuth": "Voice Lock needs a personal Radient sign-in. Sign in again to continue.",
+      "voice.error.personalAuth": "Radient speech-to-text needs a personal Radient sign-in. Sign in again to continue.",
       "voice.error.plan": "Voice Lock isn't included in your plan.",
       "voice.error.sampleLimit": "This profile already has the most samples.",
       "voice.error.tooLarge": "That recording was too large to upload. Try a shorter phrase.",
       "voice.error.tooLong": "That was too long. Say the phrase at a natural pace, then stop.",
       "voice.error.tooShort": "That was a little short. Say the full phrase aloud and try again.",
       "voice.errors.network": "We couldn't reach Radient. Check your connection and try again.",
-      "voice.lead": "Radient speech transcribes your dictated audio and keeps only your voice.",
       "voice.mic.back": "Back",
       "voice.mic.deniedBody": "Allow microphone access for this site in your browser, then try again.",
       "voice.mic.deniedBodyDesktop": "Allow microphone access for DeepSeek Harness in your system settings, then try again.",
@@ -4468,16 +4565,15 @@ window.__ModuleLoader__.load({
       "voice.mic.unavailableTitle": "The microphone isn't available.",
       "voice.mic.unsupportedBody": "Use DeepSeek Harness Desktop or a current browser to set up Voice Lock.",
       "voice.mic.unsupportedTitle": "This browser can't record audio.",
-      "voice.needsProfile": "Set up a voice profile to turn Voice Lock on.",
       "voice.notAuth": "Voice Lock is a speech filter, never an authentication factor.",
-      "voice.offDone": "Voice Lock is off. Dictation uses {provider} again.",
-      "voice.onDone": "Voice Lock is on for dictation.",
+      "voice.offDone": "Radient speech-to-text is off. Dictation uses {provider} again.",
+      "voice.onDone": "Radient speech-to-text is on for dictation.",
       "voice.profiles.add": "Add profile",
       "voice.profiles.addSample": "Add mic sample",
       "voice.profiles.created": "Voice profile saved.",
       "voice.profiles.default": "Default",
       "voice.profiles.deleteBody": "This deletes {label} and its voice data from your Radient account. This can't be undone.",
-      "voice.profiles.deleteBodyOnly": "It's your only profile, so Voice Lock will be turned off and dictation will go back to your previous provider.",
+      "voice.profiles.deleteBodyOnly": "It's your only profile, so Voice Lock will be turned off. Radient speech-to-text stays on.",
       "voice.profiles.deleteConfirm": "Delete profile",
       "voice.profiles.deleteTitle": "Delete this voice profile?",
       "voice.profiles.deleted": "Voice profile deleted.",
@@ -4504,7 +4600,7 @@ window.__ModuleLoader__.load({
       "voice.profiles.useForDictation": "Use {label} for dictation",
       "voice.providerFailed": "Couldn't switch your dictation provider. Try again.",
       "voice.providerFallback": "your previous dictation provider",
-      "voice.providerName": "Radient Voice Lock",
+      "voice.providerName": "Radient speech-to-text",
       "voice.providerUnknown": "DeepSeek Harness isn't reporting the selected provider.",
       "voice.record.canStop": "You can stop now.",
       "voice.record.cancel": "Cancel",
@@ -4555,7 +4651,7 @@ window.__ModuleLoader__.load({
       "voice.sensitivity.strict": "Strict",
       "voice.speechUnavailable": "Dictation isn't turned on in DeepSeek Harness.",
       "voice.speechUnavailableHelp": "Enable Voice Input in Plugins, then come back here.",
-      "voice.tab": "Voice Lock",
+      "voice.tab": "Speech to text",
       "voice.test.again": "Test again",
       "voice.test.cancel": "Cancel",
       "voice.test.checking": "Checking your voice…",
@@ -4575,10 +4671,6 @@ window.__ModuleLoader__.load({
       "voice.test.threshold": "Threshold {threshold}",
       "voice.test.title": "Test your microphone",
       "voice.test.voiced": "Voiced {seconds} s",
-      "voice.toggle": "Use Radient Voice Lock for dictation",
-      "voice.toggleOff": "Off — dictation uses {provider}.",
-      "voice.toggleOn": "On — dictation uses Radient speech.",
-      "voice.useVoiceLock": "Use Voice Lock",
       "voice.record.maxSeconds": "{s} s max",
       "voice.test.hint": "Record 2 to 5 seconds, then stop.",
       "voice.test.readout": "{s} seconds recorded.",

@@ -82,10 +82,13 @@ function makeWav() {
   return new Uint8Array(wav)
 }
 
-test('speech preparation reflects sign-in and the cached profile list', async () => {
+test('speech preparation reflects sign-in, STT without a profile, and Voice Lock profile presence', async () => {
   const created = await createHost({ voiceProfiles: null })
   try {
     const host = created.host
+    // Plain Radient STT does not require a voice profile.
+    assert.deepEqual(host.getSpeechPreparationState(), { phase: 'ready' })
+    host.global.voice.voiceLockEnabled = true
     assert.equal(host.getSpeechPreparationState().phase, 'failed')
     host.voiceProfiles = [{ id: 'vp_1' }, { id: 'vp_2' }]
     assert.deepEqual(host.getSpeechPreparationState(), { phase: 'ready' })
@@ -103,16 +106,18 @@ test('transcription sends the exact fail-closed voiceprint form and returns the 
       if (url === `${API_ORIGIN}/v1/tools/voice-profiles`) return apiSuccess({ profiles: [{ id: 'vp_1', label: 'Me' }] })
       if (url === `${API_ORIGIN}/v1/tools/transcriptions` && options.method === 'POST') {
         seen = options
-        return jsonResponse({
+        return jsonResponse({ msg: 'ok', result: {
           text: 'hello world',
           speaker_isolation: { applied: true, mode: 'voiceprint', degraded: false, outcome: 'matched' },
-        })
+        } })
       }
       throw new Error(`unexpected ${url}`)
     },
   })
   try {
     created.host.voiceProfiles = [{ id: 'vp_1', label: 'Me' }]
+    created.host.global.voice.enabled = true
+    created.host.global.voice.voiceLockEnabled = true
     created.host.global.voice.profileId = 'vp_1'
     const result = await created.host.transcribeWithVoiceLock({ audio: makeWav(), language: 'en' }, new AbortController().signal)
     assert.equal(result.text, 'hello world')
@@ -133,6 +138,52 @@ test('transcription sends the exact fail-closed voiceprint form and returns the 
   }
 })
 
+test('plain Radient STT sends no voiceprint fields and accepts the wrapped result', async () => {
+  let seen = null
+  const created = await createHost({
+    fetchImpl: async (url, options) => {
+      if (url === `${API_ORIGIN}/v1/tools/transcriptions`) {
+        seen = options
+        return jsonResponse({ msg: 'ok', result: { text: 'plain words', speaker_isolation: undefined } })
+      }
+      // No profile list request should be made for plain STT.
+      throw new Error(`unexpected ${url}`)
+    },
+  })
+  try {
+    created.host.global.voice.enabled = true
+    const result = await created.host.transcribeWithVoiceLock({ audio: makeWav(), language: 'en' }, new AbortController().signal)
+    assert.equal(result.text, 'plain words')
+    assert.equal(result.audioSeconds, 1)
+    const form = seen.body
+    assert.equal(form.get('speaker_isolation'), null)
+    assert.equal(form.get('voice_profile_id'), null)
+    assert.equal(form.get('isolation_fail_mode'), null)
+    assert.equal(form.get('model'), null)
+    assert.equal(form.get('language'), 'en')
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('plain Radient STT rejects a 200 without a string transcript', async () => {
+  const created = await createHost({
+    fetchImpl: async (url) => {
+      if (url === `${API_ORIGIN}/v1/tools/transcriptions`) return jsonResponse({ msg: 'ok', result: {} })
+      throw new Error(url)
+    },
+  })
+  try {
+    created.host.global.voice.enabled = true
+    await assert.rejects(
+      created.host.transcribeWithVoiceLock({ audio: makeWav(), language: 'auto' }, new AbortController().signal),
+      error => error.name === 'SpeechTranscriptionError' && error.code === 'service-error',
+    )
+  } finally {
+    await created.cleanup()
+  }
+})
+
 test('transcription maps unsafe 200 responses to a SpeechTranscriptionError, never text', async () => {
   for (const body of [
     { text: 'secret', speaker_isolation: { applied: true, mode: 'voiceprint', degraded: true, outcome: 'matched' } },
@@ -147,6 +198,7 @@ test('transcription maps unsafe 200 responses to a SpeechTranscriptionError, nev
     })
     try {
       created.host.voiceProfiles = [{ id: 'vp_1' }]
+      created.host.global.voice.voiceLockEnabled = true
       await assert.rejects(
         created.host.transcribeWithVoiceLock({ audio: makeWav(), language: 'auto' }, new AbortController().signal),
         error => error.name === 'SpeechTranscriptionError' && error.code === 'service-error',
@@ -171,6 +223,7 @@ test('transcription error classes map 402/429/503/400 without text', async () =>
     })
     try {
       created.host.voiceProfiles = [{ id: 'vp_1' }]
+      created.host.global.voice.voiceLockEnabled = true
       await assert.rejects(
         created.host.transcribeWithVoiceLock({ audio: makeWav(), language: 'auto' }, new AbortController().signal),
         error => error.name === 'SpeechTranscriptionError' && error.code === code,
@@ -202,6 +255,7 @@ test('transcription retries once after a 401 refresh, then accepts the transcrip
   })
   try {
     created.host.voiceProfiles = [{ id: 'vp_1' }]
+    created.host.global.voice.voiceLockEnabled = true
     const result = await created.host.transcribeWithVoiceLock({ audio: makeWav(), language: 'auto' }, new AbortController().signal)
     assert.equal(result.text, 'ok')
     assert.equal(transcriptionCalls, 2)
@@ -227,6 +281,7 @@ test('transcription refuses when signed out or when no profile exists', async ()
   } })
   try {
     noProfile.host.voiceProfiles = []
+    noProfile.host.global.voice.voiceLockEnabled = true
     await assert.rejects(
       noProfile.host.transcribeWithVoiceLock({ audio: makeWav(), language: 'auto' }, new AbortController().signal),
       error => error.name === 'SpeechTranscriptionError' && error.code === 'service-error',
@@ -367,6 +422,49 @@ test('voice profile labels are capped at 64 for create and update', async () => 
     assert.equal(VOICE_LIMITS.maxLabelLength, 64)
     const exact = 'a'.repeat(64)
     assert.equal(created.host.voiceUpdatePayload({ profileId: 'vp_1', label: exact }).payload.label, exact)
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('Radient STT turns on without profiles; Voice Lock is an independent opt-in', async () => {
+  const speech = (await import('./helpers.js')).createFakeSpeech()
+  let profiles = []
+  const created = await createHost({
+    speechToText: speech,
+    fetchImpl: async (url) => {
+      if (url === `${API_ORIGIN}/v1/tools/voice-profiles`) return apiSuccess({ profiles })
+      throw new Error(url)
+    },
+  })
+  try {
+    const host = created.host
+    const stt = await host.voiceProviderSet({ enabled: true })
+    assert.equal(stt.voice.enabled, true)
+    assert.equal(stt.voice.voiceLockEnabled, false)
+    assert.equal(speech.state.selection.providerId, 'radient-voice-lock')
+    assert.equal(speech.state.configured.length, 1)
+
+    await assert.rejects(
+      host.voiceProviderSet({ enabled: true, voiceLockEnabled: true }),
+      error => error.code === 'profile_required',
+    )
+
+    profiles = [{ id: 'vp_1', label: 'Me', is_default: true }]
+    const locked = await host.voiceProviderSet({ enabled: true, voiceLockEnabled: true })
+    assert.equal(locked.voice.enabled, true)
+    assert.equal(locked.voice.voiceLockEnabled, true)
+    assert.equal(locked.voice.profileId, 'vp_1')
+
+    const unlocked = await host.voiceProviderSet({ enabled: true, voiceLockEnabled: false })
+    assert.equal(unlocked.voice.enabled, true)
+    assert.equal(unlocked.voice.voiceLockEnabled, false)
+    assert.equal(speech.state.selection.providerId, 'radient-voice-lock')
+
+    await assert.rejects(
+      host.voiceProviderSet({ enabled: false, voiceLockEnabled: true }),
+      error => error.code === 'invalid_body',
+    )
   } finally {
     await created.cleanup()
   }
