@@ -1,7 +1,11 @@
 {
   "name": "@radient-ml/dsh-radient",
   "version": "0.1.0",
-  "description": "Radient for DeepSeek Harness: account, Radient tools, Agent Hub skills and Voice Lock.",
+  "description": "Radient plugin for DeepSeek Harness (DSH): account, plan, credits and usage; Team Bridge, Vault, Guard and Agent Hub through Hosted MCP; Voice Lock speech-to-text.",
+  "keywords": ["deepseek-harness", "dsh-plugin", "dsh", "radient", "radient-pass", "team-bridge", "vault", "guard", "agent-hub", "voice-lock", "speech-to-text", "voice-input", "stt", "mcp", "oauth", "settings"],
+  "repository": { "type": "git", "url": "git+https://github.com/radient-ml/dsh-radient.git" },
+  "homepage": "https://github.com/radient-ml/dsh-radient#readme",
+  "bugs": { "url": "https://github.com/radient-ml/dsh-radient/issues" },
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "engines": {
