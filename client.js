@@ -2008,7 +2008,7 @@ window.__ModuleLoader__.load({
               ? t('voice.profiles.loadFailed')
               : profiles.length === 0
                 ? t('voice.lockNeedsProfile')
-                : voiceLockEnabled ? t('voice.lockOn') : t('voice.lockOff')
+                : mismatch ? null : voiceLockEnabled ? t('voice.lockOn') : t('voice.lockOff')
       const canToggle = speechAvailable && !busy
       const canLockToggle = speechAvailable && enabled && profiles.length > 0 && !busy
 
@@ -2212,7 +2212,7 @@ window.__ModuleLoader__.load({
               onChange: function (next) { if (!busy) setProvider(next, next ? voiceLockEnabled : false) },
               label: t('voice.sttToggle'),
               disabled: !canToggle,
-              describedBy: switchHelpId,
+              describedBy: sttHelperText ? switchHelpId : undefined,
             })
           ),
           sttHelperText ? h('p', { id: switchHelpId, className: 'rd-small' }, sttHelperText) : null,
@@ -2245,7 +2245,7 @@ window.__ModuleLoader__.load({
               onChange: function (next) { if (!busy) setProvider(true, next) },
               label: t('voice.lockToggle'),
               disabled: !canLockToggle,
-              describedBy: lockHelpId,
+              describedBy: lockHelperText ? lockHelpId : undefined,
             })
           ),
           lockHelperText ? h('p', { id: lockHelpId, className: 'rd-small' }, lockHelperText) : null
