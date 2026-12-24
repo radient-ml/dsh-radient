@@ -50,6 +50,20 @@ export async function apply(ctx, config) {
     })
   })
 
+  // Guard trace capture is an event feed, not a poller: only turns that begin
+  // while account consent is live and the separate DSH sharing setting is on
+  // are captured. The host re-projects every event to the numeric fields the
+  // reducer needs, so prompts and tool content never enter trace buffers.
+  ctx.effect(() => {
+    const dispose = ctx.on('session/event', (session, event) => {
+      try { host.onSessionEvent(session, event) } catch { /* never break a session append */ }
+    })
+    return () => {
+      try { dispose?.() } catch { /* already disposed */ }
+      host.guardTurns.clear()
+    }
+  })
+
   // Don't arm the Hub poller while signed out. Sign-in arms it once, and
   // sign-out / an invalid refresh stops it again.
   if (host.signedIn) host.startBackgroundSync()

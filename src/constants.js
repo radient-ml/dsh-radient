@@ -107,6 +107,20 @@ export const BODY_LIMITS = {
   voiceJson: 32 * 1024 * 1024,
 }
 
+export const GUARD_CREDENTIAL_KEY = 'dsh-radient/guard-install'
+export const GUARD_CREDENTIAL_FORMAT = 'radient-dsh-guard-install-v1'
+export const GUARD_CONSENT_DOMAIN = 'radient-guard-consent-v1\u0000'
+export const GUARD_TRACE_DOMAIN = 'radient-guard-trace-v2\u0000'
+export const GUARD_TRACE_SCHEMA = 'guard_trace_v2'
+export const GUARD_DEVICE_NAME = 'DeepSeek Harness (Desktop)'
+export const GUARD_LIMITS = {
+  maxSpans: 256,
+  maxTraceBytes: 64 * 1024,
+  maxBatchTraces: 16,
+  maxBatchBytes: 256 * 1024,
+  maxPending: 256,
+}
+
 export const AUTH_ATTEMPT_TTL_MS = 10 * 60 * 1000
 export const REFRESH_SKEW_MS = 60 * 1000
 export const READ_TIMEOUT_MS = 15 * 1000

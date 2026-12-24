@@ -15,10 +15,11 @@
 import { chmod, mkdir, open, readFile, rename } from 'node:fs/promises'
 import path from 'node:path'
 import {
-  DEFAULT_ENABLED_TOOLS, HUB_LINK_STATES, STATE_VERSION, TOOL_GROUPS, TOOL_IDS,
+  DEFAULT_ENABLED_TOOLS, GUARD_LIMITS, HUB_LINK_STATES, STATE_VERSION, TOOL_GROUPS, TOOL_IDS,
   normalizeEnabledTools, scopesForTools,
 } from './constants.js'
 import { isKebabName } from './hub.js'
+import { isValidGuardTrace } from './guard.js'
 
 export function defaultGlobalState() {
   return {
@@ -28,6 +29,15 @@ export function defaultGlobalState() {
     toolScopes: scopesForTools(DEFAULT_ENABLED_TOOLS),
     voice: { enabled: false, voiceLockEnabled: false, profileId: null, previousSelection: null },
     hub: { autoPull: true },
+    guard: {
+      installId: null,
+      shareSessions: false,
+      consent: null,
+      orgName: null,
+      pending: [],
+      namespaceEpoch: null,
+      declinedDigest: null,
+    },
   }
 }
 
@@ -36,6 +46,39 @@ function validPreviousSelection(value) {
   if (value.mode !== 'auto' && value.mode !== 'explicit') return null
   if (typeof value.providerId !== 'string' || typeof value.language !== 'string') return null
   return { mode: value.mode, providerId: value.providerId, language: value.language }
+}
+
+export function normalizeGuardConsent(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  if (typeof value.tenantId !== 'string' || !value.tenantId) return null
+  if (!Number.isSafeInteger(value.collectionRev) || value.collectionRev < 1) return null
+  if (!Number.isSafeInteger(value.revocationGen) || value.revocationGen < 0) return null
+  if (!(value.namespaceEpoch === null || (Number.isSafeInteger(value.namespaceEpoch) && value.namespaceEpoch >= 1))) return null
+  if (!Array.isArray(value.scopes) || !value.scopes.every(scope => typeof scope === 'string')) return null
+  return {
+    tenantId: value.tenantId,
+    collectionRev: value.collectionRev,
+    revocationGen: value.revocationGen,
+    namespaceEpoch: value.namespaceEpoch ?? null,
+    scopes: [...value.scopes],
+  }
+}
+
+function normalizeGuardGlobal(value) {
+  const raw = value && typeof value === 'object' ? value : {}
+  const pending = Array.isArray(raw.pending)
+    ? raw.pending.filter(trace => isValidGuardTrace(trace)).slice(-GUARD_LIMITS.maxPending)
+    : []
+  return {
+    installId: typeof raw.installId === 'string' && /^[0-9a-f]{32}$/.test(raw.installId) ? raw.installId : null,
+    shareSessions: raw.shareSessions === true,
+    consent: normalizeGuardConsent(raw.consent),
+    orgName: typeof raw.orgName === 'string' && raw.orgName ? raw.orgName : null,
+    pending,
+    namespaceEpoch: Number.isSafeInteger(raw.namespaceEpoch) && raw.namespaceEpoch >= 1 ? raw.namespaceEpoch : null,
+    declinedDigest: typeof raw.declinedDigest === 'string' && /^sha256:[0-9a-f]{64}$/.test(raw.declinedDigest)
+      ? raw.declinedDigest : null,
+  }
 }
 
 /** Coerce any stored global (including older shapes) to the current fields. */
@@ -53,6 +96,7 @@ export function normalizeGlobalState(raw) {
   }
   const voice = raw.voice && typeof raw.voice === 'object' ? raw.voice : {}
   const hub = raw.hub && typeof raw.hub === 'object' ? raw.hub : {}
+  const guard = normalizeGuardGlobal(raw.guard)
   return {
     version: STATE_VERSION,
     selectedTenantId: typeof raw.selectedTenantId === 'string' && raw.selectedTenantId ? raw.selectedTenantId : null,
@@ -68,6 +112,7 @@ export function normalizeGlobalState(raw) {
       previousSelection: validPreviousSelection(voice.previousSelection),
     },
     hub: { autoPull: hub.autoPull !== false },
+    guard,
   }
 }
 
@@ -287,6 +332,13 @@ export function buildDomainSpec(defineDomain, domainTable, z) {
   })
 
   const defaults = defaultGlobalState()
+  const guardConsent = z.object({
+    tenantId: z.string(),
+    collectionRev: z.number().int().min(1),
+    revocationGen: z.number().int().min(0),
+    namespaceEpoch: z.number().int().min(1).nullable(),
+    scopes: z.array(z.string()),
+  }).nullable()
   return defineDomain({
     name: 'radient_dsh',
     version: 1,
@@ -303,6 +355,15 @@ export function buildDomainSpec(defineDomain, domainTable, z) {
           previousSelection: previousSelection.default(null),
         }).default(defaults.voice),
         hub: z.object({ autoPull: z.boolean().default(true) }).default(defaults.hub),
+        guard: z.object({
+          installId: z.string().regex(/^[0-9a-f]{32}$/).nullable().default(null),
+          shareSessions: z.boolean().default(false),
+          consent: guardConsent.default(null),
+          orgName: z.string().nullable().default(null),
+          pending: z.array(z.unknown()).default([]),
+          namespaceEpoch: z.number().int().min(1).nullable().default(null),
+          declinedDigest: z.string().regex(/^sha256:[0-9a-f]{64}$/).nullable().default(null),
+        }).default(defaults.guard),
       }),
       initial: defaults,
     },

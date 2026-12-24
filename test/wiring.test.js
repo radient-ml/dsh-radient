@@ -57,7 +57,7 @@ test('index.apply wires routes, MCP, speech and skills providers through injecte
 
   try {
     await apply(makeCtx(), { hubPollMinutes: 5, speechTimeoutMs: 10000 })
-    assert.equal(registeredRoutes.length, 25)
+    assert.equal(registeredRoutes.length, 30)
     for (const route of registeredRoutes) {
       assert.equal(route.requestBody, 'buffered')
       assert.equal(route.methods.length, 1)

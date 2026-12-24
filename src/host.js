@@ -15,11 +15,12 @@
 import { mkdir, lstat, open as openFileHandle, readdir, readFile, rename, rm, unlink } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import {
   ACCOUNT_CREDENTIAL_KEY, ACCOUNT_FORMAT, ACCOUNT_SCOPE, API_ORIGIN, AUTH_ATTEMPT_TTL_MS,
-  BODY_LIMITS, CLIENT_ID, MCP_CLIENT_ID, MCP_CREDENTIAL_KEY,
+  BODY_LIMITS, CLIENT_ID, GUARD_CONSENT_DOMAIN, GUARD_CREDENTIAL_FORMAT, GUARD_CREDENTIAL_KEY, GUARD_LIMITS,
+  MCP_CLIENT_ID, MCP_CREDENTIAL_KEY,
   MCP_SERVER_NAME, MCP_TOOL_LOADING, MCP_URL, READ_TIMEOUT_MS, REFRESH_SKEW_MS, REVOKE_TIMEOUT_MS,
   REVOKE_URL, TOKEN_URL, TOOL_IDS, VOICE_LIMITS, VOICE_MODEL, VOICE_PROVIDER_ID, WRITE_TIMEOUT_MS,
   normalizeEnabledTools, normalizeConfig, scopesForTools,
@@ -38,6 +39,12 @@ import {
   speechError, wavAudioSeconds,
 } from './voice.js'
 import { openStore, normalizeGlobalState } from './store.js'
+import {
+  buildGuardConsentPayload, buildGuardTraceEnvelope, canonicalGuardEnvelopeBytes, detectDshRuntimeVersion,
+  detectGuardSurface, generateGuardInstallKey, guardDeviceName, guardPublicKeyMatchesPrivate,
+  guardPublicKeyToKeyId, GUARD_STOP_CODES, isValidGuardTrace, normalizeGuardBinding, normalizeGuardStatus,
+  projectGuardEvent, reduceGuardTrace, signGuardEnvelope,
+} from './guard.js'
 import {
   SafeError, apiErrorFromResponse, assertKeys, decodeBase64Strict,
   errorResponse, isAbortLike, isPlainObject, jsonResponse, okResponse, readJsonBody, requireBoolean,
@@ -84,7 +91,7 @@ function htmlPageResponse(response, status, page) {
 }
 
 export class RadientHost {
-  constructor({ ctx, config, dshHome, fetchImpl, now, logger, openExternalImpl } = {}) {
+  constructor({ ctx, config, dshHome, fetchImpl, now, logger, openExternalImpl, dshVersion, surface } = {}) {
     this.ctx = ctx
     this.config = normalizeConfig(config)
     this.dshHome = dshHome || process.env.DSH_HOME || path.join(os.homedir(), '.dsh')
@@ -112,6 +119,23 @@ export class RadientHost {
     this.initialSyncTimer = null
     this.disposed = false
     this.voiceRefreshStarted = false
+    this.dshVersion = dshVersion === undefined ? detectDshRuntimeVersion() : (dshVersion || null)
+    const profileContext = this.service('profileContext')
+    this.guardSurface = surface || detectGuardSurface(process.env, {
+      profileName: profileContext && typeof profileContext.name === 'string' ? profileContext.name : undefined,
+      electron: Boolean(process.versions && process.versions.electron),
+      execPath: process.execPath,
+    })
+    this.guardResumePromise = null
+    this.guardView = null
+    this.guardCredential = null
+    this.guardPending = []
+    this.guardPendingChain = Promise.resolve()
+    this.guardFlushPromise = null
+    this.guardFlushTimer = null
+    this.guardFlushFailures = 0
+    this.guardConsentBusy = false
+    this.guardTurns = new Map()
     this.routeTable = this.buildRoutes()
   }
 
@@ -138,8 +162,13 @@ export class RadientHost {
     const storageDomain = this.service('storageDomain')
     this.store = await openStore({ storageDomain, dshHome: this.dshHome, logger: this.logger })
     this.global = normalizeGlobalState(this.store.getGlobal())
+    this.guardPending = [...this.global.guard.pending]
     await this.refreshSignedIn()
-    if (this.signedIn) this.refreshVoiceProfiles().catch(() => {})
+    this.guardCredential = await this.readGuardCredential()
+    if (this.signedIn) {
+      this.refreshVoiceProfiles().catch(() => {})
+      await this.guardResumeAfterSignIn()
+    }
   }
 
   startBackgroundSync() {
@@ -167,6 +196,8 @@ export class RadientHost {
     if (this.disposed) return
     this.disposed = true
     this.stopBackgroundSync()
+    this.guardFlushTimerClear()
+    this.guardTurns.clear()
     if (this.authAttempt) this.cleanupAuthAttempt(this.authAttempt)
     this.disposeMcpRegistration()
     try { await this.restoreVoiceSelectionIfOurs() } catch { /* best effort */ }
@@ -185,8 +216,13 @@ export class RadientHost {
   // --------------------------------------------------------------------- storage helpers
 
   async writeGlobal(mutator) {
+    const previousTenantId = this.global.selectedTenantId
     const next = await this.store.updateGlobal(current => mutator(normalizeGlobalState(current)))
     this.global = normalizeGlobalState(next)
+    // The selected organization is part of the Guard consent identity. Reset
+    // any in-memory live binding, pending queue and decline whenever a write
+    // (accountSelect, ensureDefaultTenant or sign-out) moves it.
+    if (previousTenantId !== this.global.selectedTenantId) await this.guardResetForAccount()
     return this.global
   }
 
@@ -336,6 +372,7 @@ export class RadientHost {
         voice: { ...global.voice, enabled: false, voiceLockEnabled: false, profileId: null, previousSelection: null },
       }))
     } catch { /* ignore */ }
+    await this.guardResetForAccount()
     this.notifyVoiceState()
   }
 
@@ -639,6 +676,7 @@ export class RadientHost {
     this.refreshVoiceProfiles().catch(() => {})
     this.notifyVoiceState()
     this.startBackgroundSync()
+    this.guardResumeAfterSignIn().catch(() => {})
     return payload
   }
 
@@ -672,6 +710,7 @@ export class RadientHost {
         voice: { ...global.voice, enabled: false, voiceLockEnabled: false, profileId: null, previousSelection: null },
       }))
     } catch { /* ignore */ }
+    await this.guardResetForAccount()
     if (body.disconnectTools === true) {
       const manager = this.service('mcpManager')
       if (manager && typeof manager.signOut === 'function') {
@@ -811,6 +850,7 @@ export class RadientHost {
       tools: this.buildToolsState(),
       voice: this.buildVoiceState(),
       hub: this.buildHubState(),
+      guard: this.buildGuardState(),
     }
   }
 
@@ -1956,6 +1996,688 @@ export class RadientHost {
     return {}
   }
 
+  // --------------------------------------------------------------------- Radient Guard telemetry
+
+  guardConsentContext() {
+    const consent = this.global.guard && this.global.guard.consent
+    return consent && typeof consent === 'object' ? consent : null
+  }
+
+  guardHasTraceScope() {
+    const consent = this.guardConsentContext()
+    return Boolean(consent && Array.isArray(consent.scopes) && consent.scopes.includes('trace_detail'))
+  }
+
+  guardCaptureEnabled() {
+    const selectedTenantId = this.global.selectedTenantId
+    const view = this.guardView
+    return !this.disposed && this.signedIn === true
+      && view?.consentLive === true
+      && view.tenantId === selectedTenantId
+      && this.guardConsentContext()?.tenantId === selectedTenantId
+      && this.global.guard.shareSessions === true
+      && this.guardHasTraceScope()
+      && Boolean(this.guardCredential)
+  }
+
+  buildGuardState() {
+    const view = this.guardView
+    const consent = this.guardConsentContext()
+    const consentLive = view?.consentLive === true
+    return {
+      status: view?.status ?? 'unknown',
+      checked: Boolean(view),
+      tenantId: view?.tenantId ?? consent?.tenantId ?? null,
+      orgDisplayName: view?.orgDisplayName ?? this.global.guard.orgName ?? null,
+      prompt: view?.prompt ?? null,
+      shareSessions: this.global.guard.shareSessions === true,
+      traceAllowed: Boolean(consentLive && consent && Array.isArray(consent.scopes) && consent.scopes.includes('trace_detail')),
+      scopes: consentLive && consent ? [...consent.scopes] : null,
+      pending: this.guardPending.length,
+      lastCheckedAt: view?.checkedAt ?? null,
+      stopReason: view?.stopReason ?? null,
+      promptDeclined: Boolean(view?.prompt && this.global.guard.declinedDigest === view.prompt.renderedTermsDigest),
+    }
+  }
+
+  async readGuardCredential() {
+    if (!this.global.guard.installId) return null
+    let record
+    try { record = await this.credentials()?.readRecord?.(GUARD_CREDENTIAL_KEY) } catch { return null }
+    if (!record || record.kind !== 'grant' || !record.payload || typeof record.payload !== 'object') return null
+    const payload = record.payload
+    if (payload.format !== GUARD_CREDENTIAL_FORMAT) return null
+    if (payload.installId !== this.global.guard.installId) return null
+    if (typeof payload.privateKeyPem !== 'string' || !payload.privateKeyPem || payload.privateKeyPem.length > 4096) return null
+    if (typeof payload.publicKey !== 'string') return null
+    const raw = Buffer.from(payload.publicKey, 'base64url')
+    if (raw.length !== 32 || raw.toString('base64url') !== payload.publicKey) return null
+    if (typeof payload.tenantId !== 'string' || !payload.tenantId) return null
+    if (!(payload.enrolledAt === null || (typeof payload.enrolledAt === 'number' && Number.isFinite(payload.enrolledAt)))) return null
+    if (!(payload.deviceId === null || typeof payload.deviceId === 'string')) return null
+    if (!guardPublicKeyMatchesPrivate(payload.publicKey, payload.privateKeyPem)) return null
+    return { ...payload }
+  }
+
+  async writeGuardCredential(credential) {
+    const creds = this.credentials()
+    if (!creds || typeof creds.modifyRecord !== 'function') {
+      throw new SafeError(500, 'guard_credentials_unavailable', 'Guard could not store this computer’s key. Try again.')
+    }
+    await creds.modifyRecord(GUARD_CREDENTIAL_KEY, async () => ({ kind: 'grant', payload: credential }))
+    this.guardCredential = credential
+  }
+
+  newGuardCredential(installId, tenantId) {
+    const key = generateGuardInstallKey()
+    return {
+      format: GUARD_CREDENTIAL_FORMAT,
+      installId,
+      privateKeyPem: key.privateKeyPem,
+      publicKey: key.publicKey,
+      tenantId,
+      enrolledAt: null,
+      deviceId: null,
+    }
+  }
+
+  async ensureGuardInstallId() {
+    if (this.global.guard.installId) return this.global.guard.installId
+    const generated = randomUUID().replace(/-/g, '')
+    const next = await this.writeGlobal(global => ({
+      ...global,
+      guard: { ...global.guard, installId: global.guard.installId || generated },
+    }))
+    return next.guard.installId
+  }
+
+  async guardSelectedTenant() {
+    let tenantId = this.global.selectedTenantId
+    if (!tenantId) {
+      const me = await this.loadMe()
+      tenantId = await this.ensureDefaultTenant(me.memberships)
+    }
+    if (!tenantId) throw new SafeError(409, 'no_organization', 'Select an organization before using Radient Guard.')
+    return tenantId
+  }
+
+  guardQuery(tenantId, installId) {
+    return `tenant=${encodeURIComponent(tenantId)}&install_id=${encodeURIComponent(installId)}`
+  }
+
+  async guardRequest(routePath, { method = 'GET', json, retryOn401 = false } = {}) {
+    const response = await this.accountFetch(routePath, {
+      method,
+      ...(json === undefined ? {} : { body: JSON.stringify(json) }),
+      retryOn401,
+      timeoutMs: method === 'GET' ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS,
+    })
+    const body = await this.readResponseBody(response)
+    if (!response.ok) throw apiErrorFromResponse(response.status, body)
+    return unwrapApiResult(body)
+  }
+
+  guardFlushTimerClear() {
+    if (this.guardFlushTimer) clearTimeout(this.guardFlushTimer)
+    this.guardFlushTimer = null
+  }
+
+  guardScheduleFlush() {
+    if (this.guardFlushTimer || this.disposed) return
+    const delays = [30_000, 60_000, 120_000, 300_000, 600_000, 900_000]
+    const delay = delays[Math.min(Math.max(0, this.guardFlushFailures - 1), delays.length - 1)] ?? 30_000
+    this.guardFlushTimer = setTimeout(() => {
+      this.guardFlushTimer = null
+      this.guardFlushQueue().catch(() => {})
+    }, delay)
+    this.guardFlushTimer.unref?.()
+  }
+
+  persistGuardPending() {
+    const snapshot = this.guardPending.slice()
+    const run = this.guardPendingChain.then(() => this.writeGlobal(global => ({
+      ...global,
+      guard: { ...global.guard, pending: snapshot },
+    })))
+    this.guardPendingChain = run.then(() => {}, () => {})
+    return run
+  }
+
+  async clearGuardPending() {
+    this.guardPending = []
+    this.guardFlushTimerClear()
+    await this.persistGuardPending().catch(() => {})
+  }
+
+  async setGuardConsentContext(context) {
+    await this.writeGlobal(global => ({
+      ...global,
+      guard: { ...global.guard, consent: context },
+    }))
+  }
+
+  guardSetUnavailable(tenantId, orgName) {
+    this.guardFlushTimerClear()
+    this.guardTurns.clear()
+    this.guardView = {
+      status: 'unavailable',
+      tenantId: tenantId ?? null,
+      orgDisplayName: orgName ?? null,
+      prompt: null,
+      namespaceEpoch: null,
+      checkedAt: this.now(),
+      stopReason: null,
+      consentLive: false,
+    }
+  }
+
+  async clearGuardConsentContext() {
+    if (this.guardConsentContext() === null) return
+    try {
+      await this.writeGlobal(global => ({ ...global, guard: { ...global.guard, consent: null } }))
+    } catch { /* keep capture disabled in memory */ }
+  }
+
+  async guardStopForServer(stopReason, options = {}) {
+    this.guardFlushTimerClear()
+    this.guardTurns.clear()
+    this.guardFlushFailures = 0
+    const tenantId = this.guardView?.tenantId ?? this.guardConsentContext()?.tenantId ?? this.global.selectedTenantId ?? null
+    const orgName = this.guardView?.orgDisplayName ?? this.global.guard.orgName ?? null
+    this.guardPending = []
+    this.guardView = {
+      status: options.status || 'stopped',
+      tenantId,
+      orgDisplayName: orgName,
+      prompt: null,
+      namespaceEpoch: this.global.guard.namespaceEpoch ?? null,
+      checkedAt: this.now(),
+      stopReason: stopReason || null,
+      consentLive: false,
+    }
+    try {
+      await this.clearGuardPending()
+      await this.writeGlobal(global => ({
+        ...global,
+        guard: { ...global.guard, shareSessions: false, consent: null },
+      }))
+    } catch { /* keep the in-memory stop */ }
+  }
+
+  async guardResetForAccount() {
+    this.guardFlushTimerClear()
+    this.guardTurns.clear()
+    this.guardFlushFailures = 0
+    this.guardPending = []
+    this.guardView = null
+    try {
+      await this.clearGuardPending()
+      await this.writeGlobal(global => ({
+        ...global,
+        guard: {
+          ...global.guard,
+          shareSessions: false, consent: null, orgName: null,
+          declinedDigest: null, namespaceEpoch: null,
+        },
+      }))
+    } catch { /* best effort while signing out */ }
+  }
+
+  async guardResetForNamespaceChange() {
+    this.guardFlushTimerClear()
+    this.guardTurns.clear()
+    this.guardFlushFailures = 0
+    this.guardPending = []
+    this.guardView = null
+    await this.clearGuardPending().catch(() => {})
+    try {
+      await this.writeGlobal(global => ({ ...global, guard: { ...global.guard, consent: null } }))
+    } catch { /* the new status is still applied; stale consent stays unusable without a view */ }
+  }
+
+  async guardResumeAfterSignIn() {
+    if (this.disposed || this.signedIn !== true) return
+    if (this.global.guard.shareSessions !== true || !this.global.guard.installId) return
+    if (!this.guardCredential || this.guardView?.consentLive === true) return
+    if (this.guardResumePromise) return this.guardResumePromise
+    const run = this.refreshGuardStatus().catch(() => {})
+    this.guardResumePromise = run
+    try { await run } finally { if (this.guardResumePromise === run) this.guardResumePromise = null }
+  }
+
+  async refreshGuardStatus(tenantId = null) {
+    const tenant = tenantId || await this.guardSelectedTenant()
+    const installId = await this.ensureGuardInstallId()
+    let raw
+    try {
+      raw = await this.apiGet(`/v1/guard/status?${this.guardQuery(tenant, installId)}`)
+    } catch (error) {
+      if (error instanceof SafeError && error.status === 404) {
+        this.guardSetUnavailable(tenant, this.global.guard.orgName ?? null)
+        return this.buildGuardState()
+      }
+      throw error
+    }
+    const parsed = normalizeGuardStatus(raw, tenant)
+    if (!parsed) throw new SafeError(502, 'invalid_guard_response', 'Guard returned an unexpected response. Try again.')
+
+    // namespace_epoch is monotonic: a rolling pod can answer with a lower
+    // epoch after a higher one was observed. Discard that whole response.
+    const previousEpoch = this.global.guard.namespaceEpoch
+    const parsedEpoch = parsed.namespaceEpoch
+    if (parsedEpoch !== null && previousEpoch !== null && parsedEpoch < previousEpoch) {
+      return this.buildGuardState()
+    }
+    if (parsedEpoch !== null && (previousEpoch === null || parsedEpoch > previousEpoch)) {
+      if (previousEpoch !== null) await this.guardResetForNamespaceChange()
+      await this.writeGlobal(global => ({
+        ...global, guard: { ...global.guard, namespaceEpoch: parsedEpoch },
+      }))
+    }
+    const epoch = parsedEpoch ?? previousEpoch ?? null
+
+    // A decline is remembered for that exact offer only. A new/changed
+    // digest (or accepting again) clears it; doing nothing with no prompt
+    // does not lose it.
+    if (parsed.prompt && this.global.guard.declinedDigest
+      && this.global.guard.declinedDigest !== parsed.prompt.renderedTermsDigest) {
+      await this.writeGlobal(global => ({ ...global, guard: { ...global.guard, declinedDigest: null } }))
+    }
+
+    // A widened prompt (status consent_required) can coexist with the old
+    // live consent. The binding endpoint is the authority on whether any
+    // trace_detail consent is still usable; fetch it for both states.
+    let binding = null
+    let bindingErrorCode = null
+    if (parsed.status === 'sharing' || parsed.status === 'consent_required') {
+      try {
+        const rawBinding = await this.apiGet(`/v1/guard/binding?${this.guardQuery(tenant, installId)}`)
+        binding = normalizeGuardBinding(rawBinding)
+        if (!binding || binding.tenantId !== tenant) {
+          throw new SafeError(502, 'invalid_guard_response', 'Guard returned an unexpected response. Try again.')
+        }
+      } catch (error) {
+        if (error instanceof SafeError && error.status === 404) {
+          this.guardSetUnavailable(tenant, this.global.guard.orgName ?? null)
+          return this.buildGuardState()
+        }
+        if (error instanceof SafeError && error.code && GUARD_STOP_CODES.has(error.code)) {
+          bindingErrorCode = error.code
+        } else {
+          throw error
+        }
+      }
+    }
+    const consentLive = Boolean(binding)
+    if (binding) {
+      await this.setGuardConsentContext({
+        tenantId: tenant,
+        collectionRev: binding.collectionRev,
+        revocationGen: binding.revocationGen,
+        namespaceEpoch: epoch,
+        scopes: binding.scopes,
+      })
+    } else if (parsed.status === 'sharing') {
+      if (bindingErrorCode) {
+        await this.guardStopForServer(bindingErrorCode)
+        return this.buildGuardState()
+      }
+      throw new SafeError(502, 'invalid_guard_response', 'Guard returned an unexpected response. Try again.')
+    } else if (parsed.status === 'consent_required') {
+      await this.clearGuardConsentContext()
+    }
+
+    const orgName = parsed.prompt?.orgDisplayName
+      ?? this.global.guard.orgName
+      ?? this.membershipsCache.find(member => member.tenantId === tenant)?.tenantName
+      ?? null
+    this.guardView = {
+      status: parsed.status,
+      tenantId: tenant,
+      orgDisplayName: orgName,
+      prompt: parsed.prompt,
+      namespaceEpoch: epoch,
+      checkedAt: this.now(),
+      stopReason: null,
+      consentLive,
+    }
+    if (parsed.prompt?.orgDisplayName && parsed.prompt.orgDisplayName !== this.global.guard.orgName) {
+      try {
+        await this.writeGlobal(global => ({
+          ...global,
+          guard: { ...global.guard, orgName: parsed.prompt.orgDisplayName },
+        }))
+      } catch { /* display name is best effort */ }
+    }
+    if (consentLive) {
+      this.guardFlushQueue().catch(() => {})
+    } else {
+      this.guardTurns.clear()
+      this.guardFlushTimerClear()
+      if (parsed.status === 'consent_required') await this.clearGuardPending()
+    }
+    return this.buildGuardState()
+  }
+
+  async guardStatus(body) {
+    assertKeys(body, [])
+    await this.refreshGuardStatus()
+    return this.buildGuardState()
+  }
+
+  guardConsentEnvelope(prompt, installId, namespaceEpoch, credential, enroll) {
+    const payload = buildGuardConsentPayload({
+      prompt,
+      installId,
+      namespaceEpoch,
+      nonce: randomBytes(16).toString('hex'),
+      ts: Math.floor(this.now() / 1000),
+      enroll: enroll ? {
+        publicKey: credential.publicKey,
+        deviceName: guardDeviceName(this.guardSurface),
+      } : null,
+    })
+    return signGuardEnvelope(GUARD_CONSENT_DOMAIN, payload, credential.privateKeyPem, guardPublicKeyToKeyId(credential.publicKey))
+  }
+
+  async guardConsent(body) {
+    assertKeys(body, ['accept', 'tenantId', 'renderedTermsDigest'])
+    if (body.accept !== true) throw new SafeError(400, 'confirmation_required', 'Confirm that you want to share Guard stats.')
+    const tenantId = requireString(body.tenantId, 'tenantId', { min: 1, max: 200 })
+    const digest = requireString(body.renderedTermsDigest, 'renderedTermsDigest', { min: 1, max: 200 })
+    if (this.guardConsentBusy) throw new SafeError(409, 'consent_in_progress', 'Guard consent is already being recorded.')
+    this.guardConsentBusy = true
+    try {
+      const selected = await this.guardSelectedTenant()
+      if (selected !== tenantId) throw new SafeError(409, 'tenant_changed', 'The selected organization changed. Review Guard again.')
+      await this.refreshGuardStatus(tenantId)
+      const view = this.guardView
+      const prompt = view?.status === 'consent_required' ? view.prompt : null
+      if (!prompt) throw new SafeError(409, 'consent_not_required', 'There is no Guard consent offer to accept.')
+      if (prompt.tenant !== tenantId) throw new SafeError(409, 'tenant_changed', 'The selected organization changed. Review Guard again.')
+      if (prompt.renderedTermsDigest !== digest) {
+        throw new SafeError(409, 'consent_changed', 'The Guard offer changed. Review it and try again.')
+      }
+      const installId = await this.ensureGuardInstallId()
+      let credential = this.guardCredential && this.guardCredential.installId === installId ? this.guardCredential : null
+      if (!credential) {
+        credential = this.newGuardCredential(installId, prompt.tenant)
+        await this.writeGuardCredential(credential)
+      }
+      let enroll = !credential.enrolledAt
+      let envelope = this.guardConsentEnvelope(prompt, installId, view.namespaceEpoch, credential, enroll)
+      let result
+      try {
+        result = await this.guardRequest('/v1/guard/consents', { method: 'POST', json: envelope, retryOn401: true })
+      } catch (error) {
+        if (error instanceof SafeError
+          && (error.code === 'guard_device_unknown' || error.code === 'guard_device_revoked')) {
+          // The install key predates this account or was revoked. This is still
+          // inside the explicit consent click: replace the unusable key and
+          // try the same signed offer once more with an enrolment block.
+          credential = this.newGuardCredential(installId, prompt.tenant)
+          await this.writeGuardCredential(credential)
+          enroll = true
+          envelope = this.guardConsentEnvelope(prompt, installId, view.namespaceEpoch, credential, enroll)
+          result = await this.guardRequest('/v1/guard/consents', { method: 'POST', json: envelope, retryOn401: true })
+        } else {
+          throw error
+        }
+      }
+      const resultScopes = result && Array.isArray(result.scopes)
+        ? result.scopes.filter(scope => typeof scope === 'string') : prompt.scopes
+      const collectionRev = result && Number.isSafeInteger(result.collection_rev) && result.collection_rev >= 1
+        ? result.collection_rev : prompt.collectionRev
+      const namespaceEpoch = result && Number.isSafeInteger(result.namespace_epoch) && result.namespace_epoch >= 1
+        ? result.namespace_epoch : view.namespaceEpoch
+      const highestEpoch = Math.max(this.global.guard.namespaceEpoch ?? 0, namespaceEpoch ?? 0) || null
+      const deviceId = result && typeof result.device_id === 'string' ? result.device_id : credential.deviceId
+      credential = {
+        ...credential,
+        tenantId: prompt.tenant,
+        deviceId: deviceId || null,
+        enrolledAt: credential.enrolledAt ?? this.now(),
+      }
+      await this.writeGuardCredential(credential)
+      await this.writeGlobal(global => ({
+        ...global,
+        guard: {
+          ...global.guard,
+          orgName: prompt.orgDisplayName,
+          declinedDigest: null,
+          namespaceEpoch: highestEpoch,
+          consent: {
+            tenantId: prompt.tenant,
+            collectionRev,
+            revocationGen: prompt.revocationGen,
+            namespaceEpoch: namespaceEpoch ?? null,
+            scopes: resultScopes,
+          },
+        },
+      }))
+      this.guardView = {
+        status: 'sharing',
+        tenantId,
+        orgDisplayName: prompt.orgDisplayName,
+        prompt: null,
+        namespaceEpoch: highestEpoch,
+        checkedAt: this.now(),
+        stopReason: null,
+        consentLive: true,
+      }
+      if (this.global.guard.shareSessions === true) this.guardFlushQueue().catch(() => {})
+      return this.buildGuardState()
+    } finally {
+      this.guardConsentBusy = false
+    }
+  }
+
+  async guardShare(body) {
+    assertKeys(body, ['enabled'])
+    requireBoolean(body.enabled, 'enabled')
+    if (body.enabled) {
+      if (this.guardView?.status !== 'sharing' || this.guardView?.consentLive !== true
+        || !this.guardHasTraceScope() || !this.guardCredential) {
+        throw new SafeError(409, 'guard_consent_required', 'Allow Guard sharing for this computer first.')
+      }
+      await this.writeGlobal(global => ({ ...global, guard: { ...global.guard, shareSessions: true } }))
+      this.guardFlushQueue().catch(() => {})
+    } else {
+      this.guardFlushTimerClear()
+      this.guardTurns.clear()
+      this.guardFlushFailures = 0
+      await this.clearGuardPending()
+      await this.writeGlobal(global => ({
+        ...global,
+        guard: { ...global.guard, shareSessions: false },
+      }))
+    }
+    return this.buildGuardState()
+  }
+
+  async guardDismiss(body) {
+    assertKeys(body, ['tenantId', 'renderedTermsDigest', 'decision'])
+    const tenantId = requireString(body.tenantId, 'tenantId', { min: 1, max: 200 })
+    const digest = requireString(body.renderedTermsDigest, 'renderedTermsDigest', { min: 1, max: 200 })
+    const decision = requireString(body.decision, 'decision', { min: 1, max: 20 })
+    if (decision !== 'decline' && decision !== 'later' && decision !== 'review') {
+      throw new SafeError(400, 'invalid_body', 'decision must be decline, later or review.')
+    }
+    const selected = await this.guardSelectedTenant()
+    if (selected !== tenantId) throw new SafeError(409, 'tenant_changed', 'The selected organization changed. Review Guard again.')
+    const view = this.guardView
+    const prompt = view?.status === 'consent_required' ? view.prompt : null
+    if (!prompt) throw new SafeError(409, 'consent_not_required', 'There is no Guard consent offer to answer.')
+    if (prompt.tenant !== tenantId || prompt.renderedTermsDigest !== digest) {
+      throw new SafeError(409, 'consent_changed', 'The Guard offer changed. Review it and try again.')
+    }
+    if (decision === 'review') {
+      await this.writeGlobal(global => ({ ...global, guard: { ...global.guard, declinedDigest: null } }))
+      return this.buildGuardState()
+    }
+    await this.writeGlobal(global => ({
+      ...global,
+      guard: {
+        ...global.guard,
+        declinedDigest: digest,
+        // "Don't share" on a first offer leaves no sharing enabled. "Keep
+        // current" on a widening keeps the already-live consent shared.
+        shareSessions: decision === 'decline' && view.consentLive !== true ? false : global.guard.shareSessions,
+      },
+    }))
+    return this.buildGuardState()
+  }
+
+  async guardRevoke(body) {
+    assertKeys(body, ['confirm'])
+    requireBoolean(body.confirm, 'confirm')
+    if (body.confirm !== true) throw new SafeError(400, 'confirmation_required', 'Confirm that you want to stop Guard sharing.')
+    const tenantId = this.guardView?.tenantId
+      ?? this.guardConsentContext()?.tenantId
+      ?? await this.guardSelectedTenant()
+    try {
+      await this.guardRequest('/v1/guard/consents/revoke', { method: 'POST', json: { tenant: tenantId }, retryOn401: true })
+    } catch (error) {
+      if (error instanceof SafeError && error.status === 404) {
+        await this.guardStopForServer('guard_not_available', { status: 'unavailable' })
+        return this.buildGuardState()
+      }
+      throw error
+    }
+    await this.guardStopForServer('revoked')
+    return this.buildGuardState()
+  }
+
+  onSessionEvent(session, event) {
+    if (!this.guardCaptureEnabled()) return
+    if (!session || typeof session.id !== 'string' || !session.id) return
+    if (typeof session.isOwnSeq === 'function' && Number.isSafeInteger(event?.seq)) {
+      try { if (!session.isOwnSeq(event.seq)) return } catch { /* treat as own */ }
+    }
+    const projected = projectGuardEvent(event)
+    if (!projected) return
+    const turn = projected.data.turn
+    if (!Number.isSafeInteger(turn)) {
+      // request/context and request/header have no turn number. They describe
+      // the session's current route; attach them only when one turn is active.
+      if (projected.type === 'request/context' || projected.type === 'request/header') {
+        const active = [...this.guardTurns.values()].filter(entry => entry.sessionId === session.id)
+        if (active.length === 1) active[0].events.push(projected)
+      }
+      return
+    }
+    const key = `${session.id}:${turn}`
+    if (projected.type === 'turn/start') {
+      const agentPreset = session.header && typeof session.header.agentPreset === 'string'
+        ? session.header.agentPreset : null
+      this.guardTurns.set(key, { sessionId: session.id, turn, events: [projected], agentPreset })
+      return
+    }
+    const entry = this.guardTurns.get(key)
+    if (!entry) return
+    entry.events.push(projected)
+    if (projected.type !== 'turn/end') return
+    this.guardTurns.delete(key)
+    const trace = reduceGuardTrace(entry.events, {
+      sessionId: entry.sessionId,
+      agentPreset: entry.agentPreset,
+      clientVersion: this.dshVersion,
+      surface: this.guardSurface,
+    })
+    if (!trace) return
+    this.guardPending.push(trace)
+    if (this.guardPending.length > GUARD_LIMITS.maxPending) {
+      this.guardPending.splice(0, this.guardPending.length - GUARD_LIMITS.maxPending)
+    }
+    this.persistGuardPending().catch(() => {})
+    this.guardFlushQueue().catch(() => {})
+  }
+
+  takeGuardBatch(context, credential) {
+    const installId = this.global.guard.installId
+    if (!installId) return null
+    let count = Math.min(GUARD_LIMITS.maxBatchTraces, this.guardPending.length)
+    while (count >= 1) {
+      const traces = this.guardPending.slice(0, count)
+      let envelope
+      try {
+        envelope = buildGuardTraceEnvelope({
+          traces,
+          tenantId: context.tenantId,
+          installId,
+          collectionRev: context.collectionRev,
+          revocationGen: context.revocationGen,
+          namespaceEpoch: context.namespaceEpoch,
+          nonce: randomBytes(16).toString('hex'),
+          ts: Math.floor(this.now() / 1000),
+          batchId: randomBytes(16).toString('hex'),
+          privateKeyPem: credential.privateKeyPem,
+          keyId: guardPublicKeyToKeyId(credential.publicKey),
+        })
+      } catch {
+        return null
+      }
+      if (canonicalGuardEnvelopeBytes(envelope) <= GUARD_LIMITS.maxBatchBytes) return { traces, envelope }
+      count -= 1
+    }
+    return null
+  }
+
+  async guardFlushQueue() {
+    if (this.guardFlushPromise) return this.guardFlushPromise
+    this.guardFlushPromise = this.flushGuardQueue().finally(() => { this.guardFlushPromise = null })
+    return this.guardFlushPromise
+  }
+
+  async flushGuardQueue() {
+    this.guardFlushTimerClear()
+    if (!this.guardCaptureEnabled()) return
+    while (this.guardPending.length > 0 && this.guardCaptureEnabled()) {
+      const context = this.guardConsentContext()
+      const credential = this.guardCredential
+      if (!context || !credential) return
+      const batch = this.takeGuardBatch(context, credential)
+      if (!batch) return
+      let response
+      try {
+        response = await this.accountFetch('/v1/guard/traces', {
+          method: 'POST',
+          body: JSON.stringify(batch.envelope),
+          retryOn401: true,
+          timeoutMs: WRITE_TIMEOUT_MS,
+        })
+      } catch (error) {
+        if (error instanceof SafeError && error.status === 401) {
+          await this.guardStopForServer('sign_in_required')
+          return
+        }
+        this.guardFlushFailures += 1
+        this.guardScheduleFlush()
+        return
+      }
+      const body = await this.readResponseBody(response)
+      if (!response.ok) {
+        const code = body && typeof body === 'object' && typeof body.code === 'string' ? body.code : null
+        if (response.status === 404 || code === 'guard_not_available') {
+          this.guardSetUnavailable(context.tenantId, this.guardView?.orgDisplayName ?? this.global.guard.orgName ?? null)
+          return
+        }
+        if (code && GUARD_STOP_CODES.has(code)) {
+          await this.guardStopForServer(code)
+          return
+        }
+        this.guardFlushFailures += 1
+        this.guardScheduleFlush()
+        return
+      }
+      const sent = new Set(batch.traces)
+      this.guardPending = this.guardPending.filter(trace => !sent.has(trace))
+      this.guardFlushFailures = 0
+      await this.persistGuardPending().catch(() => {})
+    }
+    if (this.guardPending.length === 0) this.guardFlushTimerClear()
+  }
+
   // --------------------------------------------------------------------- routes
 
   buildRoutes() {
@@ -1977,6 +2699,11 @@ export class RadientHost {
       post('tools/start', (body) => this.toolsStart(body)),
       post('tools/cancel', (body) => this.toolsCancel(body)),
       post('tools/disconnect', (body) => this.toolsDisconnect(body)),
+      post('guard/status', (body) => this.guardStatus(body)),
+      post('guard/consent', (body) => this.guardConsent(body)),
+      post('guard/share', (body) => this.guardShare(body)),
+      post('guard/dismiss', (body) => this.guardDismiss(body)),
+      post('guard/revoke', (body) => this.guardRevoke(body)),
       get('voice/consent', (body) => this.voiceConsent(body)),
       get('voice/profiles', (body) => this.voiceProfilesList(body)),
       post('voice/profile', (body) => this.voiceProfileCreate(body), { bodyLimit: BODY_LIMITS.voiceJson }),
