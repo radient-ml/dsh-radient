@@ -101,7 +101,7 @@ const { RadientHost } = await import('../src/host.js')
 const host = new RadientHost({ ctx: { get() { return undefined }, logger: { warn() {}, info() {}, debug() {} } } })
 const expectedGet = ['/api/radient/state', '/api/radient/voice/consent', '/api/radient/voice/profiles']
 const routes = host.routeTable
-check(routes.length === 29, `expected 29 routes, got ${routes.length}`)
+check(routes.length === 30, `expected 30 routes, got ${routes.length}`)
 check(routes.every(route => route.path.startsWith('/api/radient/')), 'all routes under /api/radient/')
 check(new Set(routes.map(route => route.path)).size === routes.length, 'route paths unique')
 check(JSON.stringify(routes.filter(route => route.method === 'GET').map(route => route.path).sort()) === JSON.stringify([...expectedGet].sort()),

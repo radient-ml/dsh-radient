@@ -25,6 +25,11 @@ function guardServer(options = {}) {
     reason: 'new_org',
     status404: false,
     traceMode: 'ok',
+    traceStopCode: null,
+    revoke404: false,
+    bindingLive: false,
+    bindingScopes: null,
+    memberships: [{ tenant_id: 'tenant_a', tenant_name: 'Org A', role: 'owner', status: 'active', is_home: true }],
     guardCalls: [],
     consentEnvelopes: [],
     traceBatches: [],
@@ -49,7 +54,7 @@ function guardServer(options = {}) {
     if (pathname === '/v1/me' && fetchOptions.method === 'GET') {
       return apiSuccess({
         account: { id: 'acct-1', name: 'Ada', email: 'ada@example.com', tenant_id: 'tenant_a' },
-        memberships: [{ tenant_id: 'tenant_a', tenant_name: 'Org A', role: 'owner', status: 'active', is_home: true }],
+        memberships: server.memberships,
       })
     }
     if (pathname === '/v1/guard/status' && fetchOptions.method === 'GET') {
@@ -72,11 +77,12 @@ function guardServer(options = {}) {
     }
     if (pathname === '/v1/guard/binding' && fetchOptions.method === 'GET') {
       server.bindingCalls += 1
-      if (server.state !== 'sharing') return json(403, { code: 'guard_consent_not_live', error: 'not live' })
+      if (server.state !== 'sharing' && !server.bindingLive) return json(403, { code: 'guard_consent_not_live', error: 'not live' })
       const query = new URL(url).searchParams
       return apiSuccess({
         tenant: query.get('tenant'), install_id: query.get('install_id'),
-        collection_rev: server.collectionRev, revocation_gen: server.revocationGen, scopes: [...server.scopes],
+        collection_rev: server.collectionRev, revocation_gen: server.revocationGen,
+        scopes: [...(server.bindingScopes || server.scopes)],
       })
     }
     if (pathname === '/v1/guard/consents' && fetchOptions.method === 'POST') {
@@ -115,11 +121,13 @@ function guardServer(options = {}) {
     if (pathname === '/v1/guard/consents/revoke' && fetchOptions.method === 'POST') {
       server.revokeCalls += 1
       assert.deepEqual(JSON.parse(fetchOptions.body), { tenant: server.tenant })
+      if (server.revoke404) return json(404, { code: 'guard_not_available', error: 'Guard is not available.' })
       server.state = 'consent_required'
       server.revocationGen += 1
       return apiSuccess({ tenant_id: server.tenant, revocation_gen: server.revocationGen, revoked_consents: 1 })
     }
     if (pathname === '/v1/guard/traces' && fetchOptions.method === 'POST') {
+      if (server.traceStopCode) return json(403, { code: server.traceStopCode, error: 'refused' })
       if (server.traceMode === 'revoked') {
         server.state = 'consent_required'
         return json(409, { code: 'guard_revocation_stale', error: 'revocation changed' })
@@ -152,9 +160,9 @@ function traceEvents({ usage = { inputTokens: 100, outputTokens: 20, cacheReadTo
   return [
     { type: 'turn/start', time: 1000, data: { turn: 1 }, seq: 2 },
     { type: 'request/context', time: 1001, data: { provider: 'openai', model: 'gpt-5' }, seq: 3 },
-    { type: 'request/header', time: 1002, data: { config: { provider: 'openai', model: 'gpt-5', reasoningEffort: 'high' } }, seq: 4 },
+    { type: 'request/header', time: 1002, data: { header: { config: { provider: 'openai', model: 'gpt-5', reasoningEffort: 'high' } }, reason: 'initial' }, seq: 4 },
     { type: 'step/start', time: 1010, data: { turn: 1, step: 1 }, seq: 5 },
-    { type: 'assistant/message', time: 1110, data: { turn: 1, step: 1, usage, message: { role: 'assistant', content: 'SECRET RESPONSE' } }, seq: 6 },
+    { type: 'assistant/message', time: 1110, data: { turn: 1, step: 1, usage, message: { role: 'assistant', content: 'SECRET RESPONSE', source: { kind: 'model', provider: 'openai', model: 'gpt-5' } } }, seq: 6 },
     { type: 'tool/call', time: 1150, data: { turn: 1, step: 1, callId: 'call-1', name: 'bash', arguments: 'SECRET ARGUMENTS' }, seq: 7 },
     { type: 'tool/result', time: 1200, data: { turn: 1, step: 1, message: { role: 'tool', toolCallId: 'call-1', content: 'SECRET TOOL RESULT' } }, seq: 8 },
     { type: 'turn/end', time: 1250, data: { turn: 1, reason: { kind: 'completed' } }, seq: 9 },
@@ -177,6 +185,139 @@ async function consentAndShare(host, server) {
   return consent.body.value
 }
 
+async function queueFailedTrace(host, server) {
+  server.traceMode = 'fail'
+  feed(host, traceEvents())
+  await host.guardFlushQueue()
+  assert.equal(host.guardPending.length, 1)
+}
+
+test('a widened prompt keeps the old trace binding live and capture continues until the member answers', async () => {
+  const server = guardServer()
+  const created = await createHost({ fetchImpl: server.fetch })
+  try {
+    await consentAndShare(created.host, server)
+    await queueFailedTrace(created.host, server)
+
+    server.state = 'consent_required'
+    server.reason = 'widened'
+    server.addedScopes = ['review_cycles']
+    server.scopes = [...PROMPT_SCOPES, 'review_cycles']
+    server.bindingLive = true
+    server.bindingScopes = [...PROMPT_SCOPES]
+    const promptRes = await call(created.host, 'guard/status', { body: {} })
+    assert.equal(promptRes.status, 200)
+    assert.equal(promptRes.body.value.status, 'consent_required')
+    assert.deepEqual(promptRes.body.value.prompt.addedScopes, ['review_cycles'])
+    assert.equal(promptRes.body.value.shareSessions, true)
+    assert.equal(promptRes.body.value.traceAllowed, true, 'old trace_detail consent stays live during the widened prompt')
+    assert.deepEqual(promptRes.body.value.scopes, PROMPT_SCOPES)
+    assert.equal(promptRes.body.value.pending, 1, 'the pending trace is not cleared during the widened prompt')
+    assert.equal(created.host.guardCaptureEnabled(), true)
+    await created.host.guardFlushQueue()
+    assert.equal(created.host.guardPending.length, 1)
+
+    feed(created.host, traceEvents(), session('widened-session'))
+    assert.equal(created.host.guardPending.length, 2, 'new turns still capture while the widened prompt is pending')
+    server.traceMode = 'ok'
+    await created.host.guardFlushQueue()
+    assert.equal(server.traceBatches.length, 1)
+    assert.equal(server.traceBatches[0].payload.traces.length, 2)
+
+    const digest = promptRes.body.value.prompt.renderedTermsDigest
+    let decision = await call(created.host, 'guard/dismiss', {
+      body: { tenantId: 'tenant_a', renderedTermsDigest: digest, decision: 'decline' },
+    })
+    assert.equal(decision.status, 200)
+    assert.equal(decision.body.value.promptDeclined, true)
+    assert.equal(decision.body.value.shareSessions, true, 'Keep current does not turn off the old sharing switch')
+    assert.equal(created.host.guardCaptureEnabled(), true)
+    const noRepeat = await call(created.host, 'guard/status', { body: {} })
+    assert.equal(noRepeat.body.value.promptDeclined, true)
+    assert.equal(created.host.guardCaptureEnabled(), true)
+
+    decision = await call(created.host, 'guard/dismiss', {
+      body: { tenantId: 'tenant_a', renderedTermsDigest: digest, decision: 'review' },
+    })
+    assert.equal(decision.body.value.promptDeclined, false)
+    const accepted = await call(created.host, 'guard/consent', {
+      body: { accept: true, tenantId: 'tenant_a', renderedTermsDigest: digest },
+    })
+    assert.equal(accepted.status, 200)
+    assert.equal(server.consentEnvelopes.length, 2)
+    assert.deepEqual(server.consentEnvelopes[1].payload.scopes, ['decisions', 'task_time', 'trace_detail', 'admin_share', 'review_cycles'])
+    assert.equal(accepted.body.value.status, 'sharing')
+    assert.equal(created.host.guardCaptureEnabled(), true)
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('a local prompt decision is remembered per digest; review and a changed offer clear it', async () => {
+  const server = guardServer()
+  const created = await createHost({ fetchImpl: server.fetch })
+  try {
+    const first = await call(created.host, 'guard/status', { body: {} })
+    const prompt = first.body.value.prompt
+    let decision = await call(created.host, 'guard/dismiss', {
+      body: { tenantId: 'tenant_a', renderedTermsDigest: prompt.renderedTermsDigest, decision: 'decline' },
+    })
+    assert.equal(decision.status, 200)
+    assert.equal(decision.body.value.promptDeclined, true)
+    assert.equal(decision.body.value.shareSessions, false, "Don't share leaves sharing off")
+    assert.equal((await call(created.host, 'guard/status', { body: {} })).body.value.promptDeclined, true)
+    assert.equal((await call(created.host, 'guard/status', { body: {} })).body.value.promptDeclined, true,
+      'repeated status checks do not re-show the same declined prompt')
+
+    decision = await call(created.host, 'guard/dismiss', {
+      body: { tenantId: 'tenant_a', renderedTermsDigest: prompt.renderedTermsDigest, decision: 'review' },
+    })
+    assert.equal(decision.body.value.promptDeclined, false)
+    assert.equal((await call(created.host, 'guard/status', { body: {} })).body.value.promptDeclined, false)
+
+    decision = await call(created.host, 'guard/dismiss', {
+      body: { tenantId: 'tenant_a', renderedTermsDigest: prompt.renderedTermsDigest, decision: 'later' },
+    })
+    assert.equal(decision.body.value.promptDeclined, true)
+    assert.equal((await call(created.host, 'guard/status', { body: {} })).body.value.promptDeclined, true)
+
+    server.digest = `sha256:${'b'.repeat(64)}`
+    const changed = await call(created.host, 'guard/status', { body: {} })
+    assert.equal(changed.body.value.prompt.renderedTermsDigest, server.digest)
+    assert.equal(changed.body.value.promptDeclined, false, 'a genuinely changed offer can prompt again')
+    assert.equal(created.host.guardPending.length, 0)
+
+    const wrong = await call(created.host, 'guard/dismiss', {
+      body: { tenantId: 'tenant_a', renderedTermsDigest: prompt.renderedTermsDigest, decision: 'later' },
+    })
+    assert.equal(wrong.status, 409)
+    assert.equal(wrong.body.error.code, 'consent_changed')
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('declining an initial offer after consent loss turns the persisted sharing switch off', async () => {
+  const server = guardServer()
+  const created = await createHost({ fetchImpl: server.fetch })
+  try {
+    await consentAndShare(created.host, server)
+    server.state = 'consent_required'
+    server.reason = 'new_org'
+    const status = await call(created.host, 'guard/status', { body: {} })
+    assert.equal(status.body.value.traceAllowed, false)
+    assert.equal(status.body.value.shareSessions, true, 'the previously chosen switch is still stored until the member answers')
+    const decision = await call(created.host, 'guard/dismiss', {
+      body: { tenantId: 'tenant_a', renderedTermsDigest: server.digest, decision: 'decline' },
+    })
+    assert.equal(decision.body.value.promptDeclined, true)
+    assert.equal(decision.body.value.shareSessions, false)
+    assert.equal(created.host.guardCaptureEnabled(), false)
+  } finally {
+    await created.cleanup()
+  }
+})
+
 test('guard/status returns the consent prompt, persists the install id first and needs no Origin/Cookie', async () => {
   const server = guardServer()
   const created = await createHost({ fetchImpl: server.fetch })
@@ -194,7 +335,7 @@ test('guard/status returns the consent prompt, persists the install id first and
     assert.match(created.host.global.guard.installId, /^[0-9a-f]{32}$/)
     assert.equal(created.host.store.getGlobal().guard.installId, created.host.global.guard.installId)
     assert.equal(server.statusCalls, 1)
-    assert.equal(server.bindingCalls, 0)
+    assert.equal(server.bindingCalls, 1, 'status checks the binding to learn whether old consent is live')
     assert.equal(server.guardCalls.every(callItem => callItem.headers.origin === undefined && callItem.headers.cookie === undefined), true)
 
     const state = await created.host.buildState()
@@ -445,7 +586,7 @@ test('disabling share clears pending traces and prevents future capture', async 
   }
 })
 
-test('a persisted pending queue survives a host restart and flushes after a fresh sharing status', async () => {
+test('a persisted queue and capture resume after host restart without opening Guard', async () => {
   const server = guardServer()
   const created = await createHost({ fetchImpl: server.fetch })
   let restarted
@@ -462,22 +603,183 @@ test('a persisted pending queue survives a host restart and flushes after a fres
     server.traceMode = 'ok'
     const statusBefore = server.statusCalls
     restarted = await createHost({ dshHome: created.dshHome, credentials: created.credentials, fetchImpl: server.fetch, seed: false })
-    assert.equal(restarted.host.guardPending.length, 1, 'queue loaded from persisted state')
+    assert.equal(server.statusCalls, statusBefore + 1, 'init refreshes Guard when persisted sharing is on')
     assert.equal(restarted.host.guardCredential.publicKey, created.host.guardCredential.publicKey)
-    assert.equal(server.statusCalls, statusBefore, 'host init makes no Guard request')
+    assert.equal(restarted.host.guardView.status, 'sharing')
+    assert.equal(restarted.host.guardView.consentLive, true)
+    assert.equal(restarted.host.guardCaptureEnabled(), true, 'capture is armed without opening the Guard tab')
 
-    const state = (await call(restarted.host, 'guard/status', { body: {} })).body.value
-    assert.equal(state.status, 'sharing')
-    assert.equal(state.pending, 1, 'status starts the queued upload without enabling capture first')
-    assert.equal(server.bindingCalls >= 1, true)
     await restarted.host.guardFlushQueue()
-    assert.equal(server.traceBatches.length, 1)
+    await restarted.host.guardPendingChain
+    assert.equal(server.traceBatches.length, 1, 'the restarted host flushes the persisted queue')
     assert.equal(restarted.host.guardPending.length, 0)
+
+    feed(restarted.host, traceEvents())
+    assert.equal(restarted.host.guardPending.length, 1, 'new turns are captured after restart')
+    await restarted.host.guardFlushQueue()
+    assert.equal(server.traceBatches.length, 2)
     assert.equal(server.traceBatches[0].payload.install_id, created.host.global.guard.installId)
     assert.equal(server.traceBatches[0].payload.tenant, 'tenant_a')
   } finally {
     if (restarted) await restarted.cleanup()
     await created.cleanup().catch(() => {})
+  }
+})
+
+test('selected-tenant changes reset all Guard session state through accountSelect', async () => {
+  const server = guardServer()
+  const created = await createHost({ fetchImpl: server.fetch })
+  try {
+    await consentAndShare(created.host, server)
+    await queueFailedTrace(created.host, server)
+    server.memberships = [
+      { tenant_id: 'tenant_a', tenant_name: 'Org A', role: 'owner', status: 'active', is_home: true },
+      { tenant_id: 'tenant_b', tenant_name: 'Org B', role: 'member', status: 'active', is_home: false },
+    ]
+    const res = await call(created.host, 'account/select', { body: { tenantId: 'tenant_b' } })
+    assert.equal(res.status, 200)
+    assert.equal(created.host.global.selectedTenantId, 'tenant_b')
+    assert.equal(created.host.guardView, null)
+    assert.equal(created.host.global.guard.shareSessions, false)
+    assert.equal(created.host.global.guard.consent, null)
+    assert.equal(created.host.global.guard.pending.length, 0)
+    assert.equal(created.host.guardPending.length, 0)
+    assert.equal(created.host.guardFlushTimer, null)
+    assert.equal(created.host.guardCaptureEnabled(), false)
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('ensureDefaultTenant moving the selected tenant also resets Guard session state', async () => {
+  const server = guardServer()
+  const created = await createHost({ fetchImpl: server.fetch })
+  try {
+    await consentAndShare(created.host, server)
+    const chosen = await created.host.ensureDefaultTenant([{ tenantId: 'tenant_b', tenantName: 'Org B', isHome: true }])
+    assert.equal(chosen, 'tenant_b')
+    assert.equal(created.host.global.selectedTenantId, 'tenant_b')
+    assert.equal(created.host.guardView, null)
+    assert.equal(created.host.global.guard.shareSessions, false)
+    assert.equal(created.host.global.guard.consent, null)
+    assert.equal(created.host.guardCaptureEnabled(), false)
+
+    // Even if a caller changed the selected tenant outside a Guard path,
+    // capture stays pinned to the tenant whose binding was actually checked.
+    created.host.global.selectedTenantId = 'tenant_c'
+    assert.equal(created.host.guardCaptureEnabled(), false)
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('namespace_epoch never moves backwards; a higher epoch resets old trace state', async () => {
+  const server = guardServer()
+  const created = await createHost({ fetchImpl: server.fetch })
+  try {
+    await consentAndShare(created.host, server)
+    await queueFailedTrace(created.host, server)
+    const bindingCallsBefore = server.bindingCalls
+
+    server.namespaceEpoch = 2
+    const lower = await call(created.host, 'guard/status', { body: {} })
+    assert.equal(lower.status, 200)
+    assert.equal(created.host.global.guard.namespaceEpoch, 3, 'the lower rolling-pod epoch is discarded')
+    assert.equal(created.host.guardView.namespaceEpoch, 3)
+    assert.equal(created.host.guardPending.length, 1, 'the lower-epoch answer does not clear the queue')
+    assert.equal(server.bindingCalls, bindingCallsBefore, 'the stale answer is rejected before binding')
+
+    server.namespaceEpoch = 4
+    server.traceMode = 'fail'
+    const higher = await call(created.host, 'guard/status', { body: {} })
+    assert.equal(higher.status, 200)
+    assert.equal(created.host.global.guard.namespaceEpoch, 4)
+    assert.equal(created.host.guardView.namespaceEpoch, 4)
+    assert.equal(created.host.guardView.status, 'sharing')
+    assert.equal(created.host.guardPending.length, 0, 'the namespace reset discards old-epoch pending traces')
+    assert.equal(created.host.global.guard.shareSessions, true, 'the saved switch is not reset by an epoch bump')
+    assert.equal(created.host.guardCaptureEnabled(), true)
+
+    server.traceMode = 'ok'
+    feed(created.host, traceEvents(), session('epoch-4-session'))
+    await created.host.guardFlushQueue()
+    assert.equal(server.traceBatches.length, 1)
+    assert.equal(server.traceBatches[0].payload.namespace_epoch, 4)
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('terminal Guard refusal codes stop the queue instead of retrying forever', async () => {
+  const codes = ['guard_org_not_on', 'guard_not_entitled', 'guard_membership_inactive', 'not_a_member', 'guard_invalid_request', 'guard_replay']
+  for (const code of codes) {
+    const server = guardServer()
+    const created = await createHost({ fetchImpl: server.fetch })
+    try {
+      await consentAndShare(created.host, server)
+      server.traceStopCode = code
+      feed(created.host, traceEvents())
+      await created.host.guardFlushQueue()
+      const guard = (await created.host.buildState()).guard
+      assert.equal(guard.status, 'stopped', code)
+      assert.equal(guard.stopReason, code)
+      assert.equal(guard.shareSessions, false, code)
+      assert.equal(guard.pending, 0, code)
+      assert.equal(created.host.guardPending.length, 0, code)
+      assert.equal(created.host.guardFlushTimer, null, code)
+      assert.equal(created.host.guardCaptureEnabled(), false, code)
+    } finally {
+      await created.cleanup()
+    }
+  }
+})
+
+test('queue clearing is serialized behind an in-flight pending write', async () => {
+  const server = guardServer()
+  const created = await createHost({ fetchImpl: server.fetch })
+  try {
+    await consentAndShare(created.host, server)
+    await queueFailedTrace(created.host, server)
+    assert.equal(created.host.guardPending.length, 1)
+    const racingPersist = created.host.persistGuardPending()
+    await created.host.guardStopForServer('guard_revocation_stale')
+    await racingPersist
+    await created.host.guardPendingChain
+    assert.equal(created.host.guardPending.length, 0)
+    assert.equal(created.host.store.getGlobal().guard.pending.length, 0, 'the old snapshot cannot restore a cleared queue')
+    assert.equal(created.host.global.guard.shareSessions, false)
+    assert.equal(created.host.global.guard.consent, null)
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('guard/revoke requires explicit confirm:true and a 404 still clears local Guard state', async () => {
+  const server = guardServer()
+  const created = await createHost({ fetchImpl: server.fetch })
+  try {
+    await consentAndShare(created.host, server)
+    await queueFailedTrace(created.host, server)
+    let res = await call(created.host, 'guard/revoke', { body: {} })
+    assert.equal(res.status, 400)
+    assert.equal(res.body.error.code, 'invalid_body')
+    res = await call(created.host, 'guard/revoke', { body: { confirm: false } })
+    assert.equal(res.status, 400)
+    assert.equal(res.body.error.code, 'confirmation_required')
+    assert.equal(server.revokeCalls, 0)
+    assert.equal(created.host.guardCaptureEnabled(), true)
+
+    server.revoke404 = true
+    res = await call(created.host, 'guard/revoke', { body: { confirm: true } })
+    assert.equal(res.status, 200)
+    assert.equal(res.body.value.status, 'unavailable')
+    assert.equal(res.body.value.shareSessions, false)
+    assert.equal(res.body.value.pending, 0)
+    assert.equal(created.host.global.guard.consent, null)
+    assert.equal(created.host.guardPending.length, 0)
+    assert.equal(created.host.guardCaptureEnabled(), false)
+  } finally {
+    await created.cleanup()
   }
 })
 

@@ -35,6 +35,8 @@ export function defaultGlobalState() {
       consent: null,
       orgName: null,
       pending: [],
+      namespaceEpoch: null,
+      declinedDigest: null,
     },
   }
 }
@@ -73,6 +75,9 @@ function normalizeGuardGlobal(value) {
     consent: normalizeGuardConsent(raw.consent),
     orgName: typeof raw.orgName === 'string' && raw.orgName ? raw.orgName : null,
     pending,
+    namespaceEpoch: Number.isSafeInteger(raw.namespaceEpoch) && raw.namespaceEpoch >= 1 ? raw.namespaceEpoch : null,
+    declinedDigest: typeof raw.declinedDigest === 'string' && /^sha256:[0-9a-f]{64}$/.test(raw.declinedDigest)
+      ? raw.declinedDigest : null,
   }
 }
 
@@ -356,6 +361,8 @@ export function buildDomainSpec(defineDomain, domainTable, z) {
           consent: guardConsent.default(null),
           orgName: z.string().nullable().default(null),
           pending: z.array(z.unknown()).default([]),
+          namespaceEpoch: z.number().int().min(1).nullable().default(null),
+          declinedDigest: z.string().regex(/^sha256:[0-9a-f]{64}$/).nullable().default(null),
         }).default(defaults.guard),
       }),
       initial: defaults,

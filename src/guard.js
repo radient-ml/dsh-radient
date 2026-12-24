@@ -1,5 +1,5 @@
 /**
- * Radient Guard work-session telemetry: pure wire helpers and the trace reducer.
+ * Radient Guard turn telemetry: pure wire helpers and the trace reducer.
  *
  * The install key is created ONLY by the explicit consent handler in host.js.
  * This module never persists anything and never logs. All trace data is numeric
@@ -288,6 +288,14 @@ export function projectGuardEvent(event) {
         if (Number.isFinite(data.usage[key])) picked.usage[key] = data.usage[key]
       }
     }
+    const source = data.message && typeof data.message === 'object' && data.message.source
+      && typeof data.message.source === 'object' ? data.message.source : null
+    if (source) {
+      picked.source = {
+        provider: typeof source.provider === 'string' ? source.provider : null,
+        model: typeof source.model === 'string' ? source.model : null,
+      }
+    }
     return { type, time, data: picked }
   }
   if (type === 'tool/result') {
@@ -301,7 +309,9 @@ export function projectGuardEvent(event) {
     return { type, time, data: { provider: data.provider, model: data.model } }
   }
   if (type === 'request/header') {
-    const config = data.config && typeof data.config === 'object' ? data.config : {}
+    const header = data.header && typeof data.header === 'object' ? data.header : null
+    const config = header && header.config && typeof header.config === 'object' ? header.config
+      : (data.config && typeof data.config === 'object' ? data.config : {})
     return { type, time, data: { config: { provider: config.provider, model: config.model, reasoningEffort: config.reasoningEffort } } }
   }
   return null
@@ -364,7 +374,9 @@ export function reduceGuardTrace(events, meta = {}) {
       if (typeof data.provider === 'string' && data.provider) currentProvider = data.provider
       if (typeof data.model === 'string' && data.model) currentModel = data.model
     } else if (event.type === 'request/header') {
-      const config = data.config && typeof data.config === 'object' ? data.config : null
+      const header = data.header && typeof data.header === 'object' ? data.header : null
+      const config = header && header.config && typeof header.config === 'object' ? header.config
+        : (data.config && typeof data.config === 'object' ? data.config : null)
       if (config) {
         if (typeof config.provider === 'string' && config.provider) currentProvider = config.provider
         if (typeof config.model === 'string' && config.model) currentModel = config.model
@@ -373,9 +385,14 @@ export function reduceGuardTrace(events, meta = {}) {
     } else if (event.type === 'step/start') {
       if (!stepStarts.has(data.step)) stepStarts.set(data.step, event.time)
     } else if (event.type === 'assistant/message') {
+      const source = data.source && typeof data.source === 'object' ? data.source
+        : (data.message && typeof data.message === 'object' && data.message.source
+          && typeof data.message.source === 'object' ? data.message.source : null)
       const record = {
         step: data.step, time: event.time, usage: data.usage || null,
-        provider: currentProvider, model: currentModel, effort: currentEffort,
+        provider: source && typeof source.provider === 'string' && source.provider ? source.provider : currentProvider,
+        model: source && typeof source.model === 'string' && source.model ? source.model : currentModel,
+        effort: currentEffort,
       }
       assistantByStep.set(data.step, record)
       assistantRecords.push(record)
@@ -528,7 +545,7 @@ export function normalizeDshClientVersion(value) {
 
 /** The DSH runtime version (not the plugin's). Read-only, best-effort. */
 export function detectDshRuntimeVersion(env = process.env) {
-  const candidates = [env.DSH_VERSION, env.DSH_RUNTIME_VERSION]
+  const candidates = [env.DSH_CLIENT_VERSION, env.DSH_VERSION, env.DSH_RUNTIME_VERSION]
   const files = []
   if (env.DSH_INSTALL_DIR) files.push(path.join(env.DSH_INSTALL_DIR, 'package.json'))
   if (env.DSH_PROFILE_DIR) {
@@ -547,9 +564,17 @@ export function detectDshRuntimeVersion(env = process.env) {
   return null
 }
 
-export function detectGuardSurface(env = process.env) {
-  const profile = typeof env.DSH_PROFILE === 'string' ? env.DSH_PROFILE.toLowerCase() : ''
-  if (['tui', 'desktop', 'cli', 'mobile'].includes(profile)) return profile
+export function detectGuardSurface(env = process.env, runtime = {}) {
+  const profiles = [env.DSH_PROFILE, runtime.profileName]
+  for (const candidate of profiles) {
+    const profile = typeof candidate === 'string' ? candidate.toLowerCase() : ''
+    if (['tui', 'desktop', 'cli', 'mobile'].includes(profile)) return profile
+  }
+  // DSH Desktop launches its host inside Electron without exporting
+  // DSH_PROFILE. The launcher's profile context and Electron runtime are both
+  // local facts, not the model's choices, so use them only as surface hints.
+  if (runtime.electron === true) return 'desktop'
+  if (typeof runtime.execPath === 'string' && /deepseek harness/i.test(runtime.execPath)) return 'desktop'
   return 'other'
 }
 
@@ -605,4 +630,9 @@ export function normalizeGuardBinding(raw) {
 export const GUARD_STOP_CODES = new Set([
   'guard_revocation_stale', 'guard_consent_not_live', 'guard_binding_stale', 'guard_scope_not_consented',
   'guard_device_revoked', 'guard_device_unknown',
+  // Terminal refusals that mean the organization/member/machine cannot write
+  // Guard data under the recorded consent. Retrying the same signed batch can
+  // never succeed; stop and clear instead.
+  'guard_org_not_on', 'guard_not_entitled', 'guard_membership_inactive', 'not_a_member',
+  'guard_invalid_request', 'guard_replay',
 ])

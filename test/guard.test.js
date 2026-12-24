@@ -4,7 +4,8 @@ import {
   GUARD_CONSENT_DOMAIN, GUARD_LIMITS, GUARD_TRACE_DOMAIN, GUARD_TRACE_SCHEMA,
 } from '../src/constants.js'
 import {
-  buildGuardConsentPayload, buildGuardTraceEnvelope, canonicalGuardJson, detectDshRuntimeVersion,
+  GUARD_STOP_CODES, buildGuardConsentPayload, buildGuardTraceEnvelope, canonicalGuardJson, detectDshRuntimeVersion,
+  detectGuardSurface,
   generateGuardInstallKey, guardPublicKeyToKeyId, guardToolWorkKind, guardTraceBytes, guardTraceId,
   guardWorkflowClass, isValidGuardTrace, normalizeDshClientVersion, normalizeGuardStatus, projectGuardEvent,
   reduceGuardTrace, signGuardEnvelope, verifyGuardEnvelope,
@@ -24,13 +25,16 @@ function turnEvents({ reason = 'completed', provider = 'openai', model = 'gpt-5'
   const events = [
     { type: 'turn/start', time: 1000, data: { turn: 1 } },
     { type: 'request/context', time: 1001, data: { provider, model } },
-    { type: 'request/header', time: 1002, data: { config: { provider, model, reasoningEffort: effort } } },
+    { type: 'request/header', time: 1002, data: { header: { config: { provider, model, reasoningEffort: effort } }, reason: 'initial' } },
     { type: 'step/start', time: 1010, data: { turn: 1, step: 1 } },
     {
       type: 'assistant/message', time: 1110,
       data: {
         turn: 1, step: 1, usage: usage(),
-        message: { role: 'assistant', content: [{ type: 'text', text: 'SECRET MODEL OUTPUT' }] },
+        message: {
+          role: 'assistant', content: [{ type: 'text', text: 'SECRET MODEL OUTPUT' }],
+          source: { kind: 'model', provider, model },
+        },
       },
     },
   ]
@@ -153,12 +157,12 @@ test('prompt token normalization adds caches for OpenAI-style and keeps exclusiv
   const mixed = [
     { type: 'turn/start', time: 1000, data: { turn: 1 } },
     { type: 'request/context', time: 1001, data: { provider: 'openai', model: 'gpt-5' } },
-    { type: 'request/header', time: 1002, data: { config: { reasoningEffort: 'high' } } },
+    { type: 'request/header', time: 1002, data: { header: { config: { reasoningEffort: 'high' } }, reason: 'initial' } },
     { type: 'step/start', time: 1010, data: { turn: 1, step: 1 } },
     { type: 'assistant/message', time: 1110, data: { turn: 1, step: 1, usage: usage() } },
     { type: 'step/start', time: 1200, data: { turn: 1, step: 2 } },
     { type: 'request/context', time: 1210, data: { provider: 'anthropic', model: 'claude-x' } },
-    { type: 'request/header', time: 1220, data: { config: { reasoningEffort: 'low' } } },
+    { type: 'request/header', time: 1220, data: { header: { config: { reasoningEffort: 'low' } }, reason: 'initial' } },
     {
       type: 'assistant/message', time: 1310,
       data: { turn: 1, step: 2, usage: usage({ inputTokens: 200, outputTokens: 50, cacheReadTokens: 40, cacheWriteTokens: 10, reasoningTokens: 15 }) },
@@ -251,7 +255,22 @@ test('projectGuardEvent drops message text, prompt content, arguments and tool r
     assert.equal(JSON.stringify(projected).includes('SECRET'), false, event.type)
   }
   assert.deepEqual(projectGuardEvent(events[0]), { type: 'turn/start', time: 1000, data: { turn: 1 } })
+  assert.deepEqual(projectGuardEvent(events[2]), {
+    type: 'request/header', time: 1002,
+    data: { config: { provider: 'openai', model: 'gpt-5', reasoningEffort: 'high' } },
+  })
+  assert.deepEqual(projectGuardEvent(events[4]).data.source, { provider: 'openai', model: 'gpt-5' })
   assert.equal(projectGuardEvent({ type: 'user/message', time: 1, data: { content: 'SECRET prompt' } }), null)
+})
+
+test('per-assistant source metadata keeps provider/model after context-less turns', () => {
+  const events = turnEvents().filter(event => event.type !== 'request/context' && event.type !== 'request/header')
+  const trace = reduceGuardTrace(events, { sessionId: 's1' })
+  assert.equal(trace.provider, 'openai')
+  assert.equal(trace.model_id, 'gpt-5')
+  const noSource = turnEvents().filter(event => event.type !== 'request/context' && event.type !== 'request/header')
+  delete noSource.find(event => event.type === 'assistant/message').data.message.source
+  assert.equal(Object.hasOwn(reduceGuardTrace(noSource, { sessionId: 's1' }), 'provider'), false)
 })
 
 test('status and binding normalization keeps only closed Guard fields', () => {
@@ -298,4 +317,11 @@ test('runtime version helpers require strict semver <=32 and ignore the plugin v
   assert.equal(normalizeDshClientVersion('not-a-version'), null)
   assert.equal(detectDshRuntimeVersion({ DSH_VERSION: '0.3.0-rc.5' }), '0.3.0-rc.5')
   assert.equal(detectDshRuntimeVersion({ DSH_PROFILE: 'desktop' }), null)
+  assert.equal(detectDshRuntimeVersion({ DSH_CLIENT_VERSION: '0.3.0-rc.5' }), '0.3.0-rc.5')
+  assert.equal(detectGuardSurface({}, { profileName: 'desktop' }), 'desktop')
+  assert.equal(detectGuardSurface({}, { electron: true }), 'desktop')
+  assert.equal(detectGuardSurface({ DSH_PROFILE: 'cli' }, { electron: true }), 'cli')
+  for (const code of ['guard_org_not_on', 'guard_not_entitled', 'guard_membership_inactive', 'not_a_member', 'guard_invalid_request', 'guard_replay']) {
+    assert.equal(GUARD_STOP_CODES.has(code), true, code)
+  }
 })

@@ -245,9 +245,18 @@ test('required user-facing states have keyed copy in the dictionary', () => {
     'guard.prompt.share',
     'guard.prompt.keepCurrent',
     'guard.prompt.shareNew',
-    'guard.sharing.title',
+    'guard.prompt.inProgress',
+    'guard.prompt.dismissedWidened',
+    'guard.sharing.titleOn',
+    'guard.sharing.titleOff',
     'guard.sharing.switchLabel',
+    'guard.sharing.onlyTrace',
+    'guard.sharing.scopeNote',
+    'guard.sharing.noTrace',
     'guard.sharing.stop',
+    'guard.stopped.serverTitle',
+    'guard.stopped.serverBody',
+    'guard.stop.bodyNoTrace',
     'guard.stop.title',
     'guard.stop.confirm',
     'guard.stop.keep',
@@ -264,11 +273,31 @@ test('required user-facing states have keyed copy in the dictionary', () => {
   assert.equal(en['guard.prompt.decideLater'], 'Decide later')
   assert.equal(en['guard.prompt.share'], 'Share')
   assert.equal(en['guard.prompt.shareNew'], 'Share the new items')
-  assert.match(en['guard.sharing.title'], /sharing work-session telemetry with \{org\}/)
+  assert.equal(en['guard.sharing.titleOn'], 'DeepSeek Harness is sharing Guard telemetry with {org}')
+  assert.equal(en['guard.sharing.titleOff'], "You've allowed Guard to share with {org}")
   assert.match(en['guard.sharing.v1'], /no per-session picker/i)
+  assert.match(en['guard.sharing.v1'], /on-device content check/i)
+  assert.match(en['guard.prompt.v1'], /new turn/i)
+  assert.match(en['guard.prompt.v1'], /already in progress.*never included/i)
+  assert.match(en['guard.prompt.inProgress'], /already in progress.*never included/i)
+  assert.match(en['guard.prompt.wouldSend'], /new turns/i)
+  assert.doesNotMatch(en['guard.prompt.wouldSend'], /new DeepSeek Harness sessions/i)
+  assert.match(en['guard.prompt.dismissedWidened'], /still sharing only what you already agreed to/i)
+  assert.match(en['guard.sharing.onlyTrace'], /trace_detail/i)
+  assert.match(en['guard.sharing.scopeNote'], /all your computers/i)
+  assert.match(en['guard.sharing.noTrace'], /owner or admin/i)
+  assert.doesNotMatch(en['guard.sharing.noTrace'], /Update your answer in Radient Console/i)
   assert.match(en['guard.stop.title'], /^Stop sharing with \{org\}\?$/)
   assert.match(en['guard.stop.body'], /stops sharing from other computers/i)
   assert.match(en['guard.stop.body'], /Copies in backups are gone within 31 days/i)
+  assert.match(en['guard.stop.bodyNoTrace'], /stops sharing from other computers/i)
+  assert.doesNotMatch(en['guard.stop.bodyNoTrace'], /deletes your step-by-step timing|Copies in backups/i)
+  assert.match(en['guard.stopped.serverTitle'], /Guard sharing was stopped/i)
+  assert.match(en['guard.stopped.serverBody'], /Check status/i)
+  const guardCopy = Object.entries(en).filter(([key]) => key.startsWith('guard.')).map(([, value]) => value).join('\n')
+  assert.doesNotMatch(guardCopy, /local content check/i)
+  assert.doesNotMatch(guardCopy, /new DeepSeek Harness sessions/i)
+
   // Desktop OAuth: the Host opens the default browser because window.open
   // loses user activation after the awaited host call. Both auth entry points
   // must opt in, and a Host-opened URL must not be opened a second time.
@@ -280,4 +309,22 @@ test('required user-facing states have keyed copy in the dictionary', () => {
   assert.match(source, /voice\.sttToggle/)
   assert.match(source, /voice\.lockToggle/)
   assert.match(source, /voiceLockEnabled: wantsLock/)
+})
+
+test('Guard remediation wires persisted declines, rearm, focus and pending refresh', () => {
+  const needles = [
+    'state.guard.checked === true',
+    'data.promptDeclined === true',
+    "apiRequest('guard/dismiss', 'POST'",
+    'setArmTick(function (v) { return v + 1 })',
+    'setTimeout(function () { if (mountedRef.current) setArmed(true) }, 500)',
+    "data.stopReason !== 'revoked'",
+    "guard.stop.bodyNoTrace",
+    'setInterval(function () {',
+    '15000',
+    'focusTarget',
+    'tabIndex: -1',
+  ]
+  for (const needle of needles) assert.ok(source.includes(needle), needle)
+  assert.ok(source.includes('.rd-details > summary { min-height: 44px; padding-block: 11px; }'))
 })

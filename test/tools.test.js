@@ -12,18 +12,18 @@ function voiceProfilesMock(fetchImpl) {
   }
 }
 
-test('the route table has exactly the 29 owner-only routes and their methods', async () => {
+test('the route table has exactly the 30 owner-only routes and their methods', async () => {
   const created = await createHost()
   try {
     const routes = created.host.routeTable
-    assert.equal(routes.length, 29)
+    assert.equal(routes.length, 30)
     const get = routes.filter(route => route.method === 'GET').map(route => route.path).sort()
     assert.deepEqual(get, [
       '/api/radient/state', '/api/radient/voice/consent', '/api/radient/voice/profiles',
     ])
     for (const route of routes) assert.ok(route.path.startsWith('/api/radient/'))
-    assert.equal(new Set(routes.map(route => route.path)).size, 29)
-    for (const path of ['guard/status', 'guard/consent', 'guard/share', 'guard/revoke']) {
+    assert.equal(new Set(routes.map(route => route.path)).size, 30)
+    for (const path of ['guard/status', 'guard/consent', 'guard/share', 'guard/dismiss', 'guard/revoke']) {
       assert.equal(routes.find(route => route.path === `/api/radient/${path}`)?.method, 'POST', path)
     }
   } finally {

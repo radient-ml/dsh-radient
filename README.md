@@ -1,6 +1,6 @@
 # Radient for DeepSeek Harness
 
-A **DeepSeek Harness (DSH) plugin** for Radient — the plugin for **Team Bridge, Vault, Guard, Agent Hub, Radient speech-to-text (STT) with optional Voice Lock, Radient Pass account, credits and settings**. It adds the Radient settings section to DeepSeek Harness: sign in to your Radient account, review plan, credits and 30-day usage, connect Radient's hosted MCP tools, browse and auto-update Agent Hub skills, opt in to Radient Guard work-session telemetry, and use Radient speech-to-text as the DSH dictation provider, with optional Voice Lock filtering.
+A **DeepSeek Harness (DSH) plugin** for Radient — the plugin for **Team Bridge, Vault, Guard, Agent Hub, Radient speech-to-text (STT) with optional Voice Lock, Radient Pass account, credits and settings**. It adds the Radient settings section to DeepSeek Harness: sign in to your Radient account, review plan, credits and 30-day usage, connect Radient's hosted MCP tools, browse and auto-update Agent Hub skills, opt in to Radient Guard telemetry, and use Radient speech-to-text as the DSH dictation provider, with optional Voice Lock filtering.
 
 Search terms: DeepSeek Harness plugin, DSH plugin, Radient plugin, Team Bridge, Vault, Guard, Agent Hub, Voice Lock, voice input, STT, speech-to-text, MCP, OAuth, settings.
 
@@ -73,20 +73,26 @@ unaffected. **Disconnect** removes the local MCP grant; a server-side revocation
   **Start free 30-day Team trial** opens your organization's Team page in Radient Console, which owns the Terms
   confirmation. The host also exposes an owner-only (DSH connection owner) `POST /api/radient/trial/start` route with the same
   eligibility and terms checks; the settings UI does not call it. The route is not exposed as an agent tool.
-- **Guard telemetry**: a **Guard** tab reads `GET /v1/guard/status` on open or **Check status** and renders
-  the server's consent offer with its reason, every offered scope, `added_scopes` markers and the
-  "Never sent" wording. The non-sharing choice is focused after a 500 ms input grace, Esc means **Decide later**,
-  and no consent is recorded until the user explicitly chooses **Share** or **Share the new items**. The grant
-  is signed with an install Ed25519 key stored in `dsh-radient/guard-install` and the device is enrolled once.
-  Consent and sharing are separate: **Share new DeepSeek Harness sessions** is a second switch, off by default.
-  While consent is live and that switch is on, the host observes DSH's `session/event` feed, captures only
-  turns that **begin** while armed (never history/replay) and reduces a completed turn to a numeric
-  `guard_trace_v2` record: `model_call` and `tool_work:*` spans in relative time, token counts, outcome,
-  allowlisted workflow class and version/surface. Batches of at most 16 traces / 256 KiB are signed and posted
-  to `POST /v1/guard/traces`; a 200 clears the accepted entries. Failures retain a bounded queue (256 traces)
-  and back off; consent loss or provider revocation clears the queue and stops capture. **Stop sharing** calls
-  `POST /v1/guard/consents/revoke`, which stops this account's computers. `guard_not_available` (404) is shown
-  as an unavailable state, not an error.
+- **Guard telemetry**: a **Guard** tab reads `GET /v1/guard/status` on open, on **Check status**, and
+  automatically on a later plugin start when sharing was persisted. It renders the server's consent offer with
+  its reason, every offered scope, `added_scopes` markers and the "Never sent" wording. The non-sharing choice
+  is focused after a 500 ms input grace, Esc means **Decide later**, and no consent is recorded until the user
+  explicitly chooses **Share** or **Share the new items**. A choice is remembered on this computer for that
+  exact offer: **Don't share** / **Keep current** / **Decide later** survive later status checks, **Review
+  Guard offer** clears it, and a changed offer prompts again. The grant is signed with an install Ed25519 key
+  stored in `dsh-radient/guard-install` and the device is enrolled once. Consent and sharing are separate:
+  **Share new DeepSeek Harness turns** is a second switch, off by default. While consent is live and that
+  switch is on, the host observes DSH's `session/event` feed and captures only turns that **begin** while
+  armed (never history/replay; a turn already in progress when sharing is turned on is never included). It
+  reduces a completed turn to a numeric `guard_trace_v2` record: `model_call` and `tool_work:*` spans in
+  relative time, token counts, outcome, allowlisted workflow class and version/surface. If a widened offer is
+  pending while the old consent is still live, its binding and queue stay active and capture continues under
+  the already-agreed scopes until the member answers. Batches of at most 16 traces / 256 KiB are signed and
+  posted to `POST /v1/guard/traces`; a 200 clears the accepted entries. Failures retain a bounded queue (256
+  traces) and back off; consent loss or provider revocation clears the queue and stops capture. **Stop
+  sharing** calls `POST /v1/guard/consents/revoke`, which stops this account's computers; its dialog omits the
+  step-by-step timing deletion and 31-day backup promises when `trace_detail` was not granted.
+  `guard_not_available` (404) is shown as an unavailable state, not an error.
 - **Tools**: whitelisted MCP scopes (Team Bridge read/write/manage, Vault read, Guard read, Agent Hub read/write,
   account usage read; never deletes/crossing/integrations/guard write), on-demand tool loading, live status from
   DSH's MCP manager, authorization start/cancel, disconnect. Tool availability still depends on the organization's
@@ -113,39 +119,60 @@ When Voice Lock is on, text is accepted only when the transcription result says 
 
 ### Guard telemetry privacy and v1 limits
 
-Guard telemetry is optional and is never enabled by sign-in. The only Guard request made before consent is the
-status read the user asks for by opening the Guard tab (or pressing **Check status**). A grant signs the
-server-rendered full scope list, terms digest, tenant generations, install id and a one-time nonce; the private
-key never leaves the OS credential record, is never returned by a route and is never logged. Sharing a turn
-sends only the closed `guard_trace_v2` vocabulary: a sha256-derived trace id (never the session id), UTC day,
-outcome, workflow class and `model_call` / `tool_work:<class>` spans with relative milliseconds. A separate
-first-grant `enroll` block names the device **DeepSeek Harness (Desktop)**. Prompts, responses, file paths,
-commands, code, model output and tool arguments/results are never projected into capture buffers or sent.
+Guard telemetry is optional and is never enabled by sign-in. Before consent, the host makes only the status
+and binding reads triggered by opening the Guard tab (or pressing **Check status**). After the member has
+consented and turned sharing on, plugin start and sign-in refresh status and binding automatically, so capture
+resumes without opening the tab. A grant signs the server-rendered full scope list, terms digest, tenant
+generations, install id and a one-time nonce; the private key never leaves the OS credential record, is never
+returned by a route and is never logged. Sharing a turn sends only the closed `guard_trace_v2` vocabulary: a
+sha256-derived trace id (never the session id), UTC day, outcome, workflow class and `model_call` /
+`tool_work:<class>` spans with relative milliseconds. A separate first-grant `enroll` block names the device
+**DeepSeek Harness (Desktop)**. Prompts, responses, file paths, commands, code, model output and tool
+arguments/results are never projected into capture buffers or sent.
 
 Consent is all-or-nothing over the server's offered scopes, but this DSH build contributes only the
 `trace_detail` family. It does not independently collect `decisions`, `task_time`, `review_cycles`, `reports`
-or `admin_share`; the prompt says so. **This version has no per-session picker and no on-device content-check
-gate.** When the separate sharing switch is on, every new DeepSeek Harness session on this computer is included
-(sharing is on for new sessions, not "work only"). Turning the switch off stops capture immediately and clears
-the local queue; it does not revoke the account-wide consent — use **Stop sharing** for that. The stop dialog
-says that stopping also stops the member's other computers and includes the canonical retention/deletion copy.
+or `admin_share`; the prompt says so. **This version has no per-session picker and no on-device content check
+gate.** Capture is per turn, not per session: when the separate sharing switch is on, every new turn that
+starts on this computer is included, including a new turn in an already-open session. A turn already in
+progress when sharing is turned on is never included. Turning the switch off stops capture immediately and
+clears the local queue; it does not revoke the account-wide consent — use **Stop sharing** for that. The stop
+dialog says that stopping also stops the member's other computers and includes the canonical retention copy.
+When `trace_detail` was not granted, it omits both the step-by-step timing deletion and the 31-day backup
+sentences.
+
+A widened offer can be pending while the old consent is still live. The host checks `/v1/guard/binding` for
+that state and keeps the old generations, capture and pending queue active; new turns continue under the
+already-agreed scopes until the member accepts or declines. Declining a widened offer leaves that older
+sharing in place, while declining a first offer leaves the sharing switch off. Decisions are stored locally
+against the offer's `rendered_terms_digest`: repeated status checks do not show the same prompt again, **Review
+Guard offer** clears that decision, and a genuinely changed digest prompts again. A new highest
+`namespace_epoch` is a namespace reset: old consent, active turn buffers and pending traces are discarded,
+but the saved switch and a declined decision are not turned into a yes by the reset (a reset alone never
+resumes a paused or declined state). A lower epoch from a rolling pod is ignored.
 
 The bounded pending trace queue is stored in the plugin's global preferences (domain storage, or its 0600 JSON
 state file) until a signed batch is accepted. It contains only numeric trace records, never prompts. Uploads
 use the account access token (never the MCP token/API key) with no Origin or Cookie. A trace with no positive
 duration, more than 256 spans, a missing/unknown `turn/end` outcome or a forked seed is skipped rather than
-truncated. Retries are in-process exponential backoff; after a restart the queue waits for a successful status
-check. Sign-out, organization switch and a server stop clear the queue and local consent state; the install id
-and install key remain so a later status can recover a still-live consent via `/v1/guard/binding`.
+truncated. Retries are in-process exponential backoff; a host start recovers a persisted sharing choice by
+reading status when the auth credential is present, and never uploads before a fresh successful status read.
+Sign-out, organization switch and a server stop clear the queue and local consent state; the install id and
+install key remain so a later status can recover a still-live consent via `/v1/guard/binding`. A paused status
+(organization off, plan lapsed, membership ended) stops capture and its timers but keeps queued numeric
+traces; `consent_required` with no live binding means the consent is gone and clears them. Terminal Guard
+refusals stop the queue and surface a server-stopped state instead of retrying forever. Changing the selected
+organization clears the Guard view, binding, queue and decisions; capture is also gated on the view and
+consent belonging to the selected tenant.
 
 ## Permissions, network and local data
 
 - **Network**: only Radient (`https://api.radienthq.com` for account API, speech-to-text (including Voice Lock), Hub and MCP; the OAuth
   authorization page is on `https://console.radienthq.com`). Console links are ordinary external links. No other
   host is contacted. No API base is configurable in settings.
-- **DSH routes**: 29 owner-only exact fetch routes under `/api/radient/*` (all mutations POST; the only GET reads
-  are `state`, `voice/consent` and `voice/profiles`). Guard adds four POST routes: `guard/status`, `guard/consent`,
-  `guard/share` and `guard/revoke`. They use `ctx.connection.fetch.register`; an authenticated
+- **DSH routes**: 30 owner-only exact fetch routes under `/api/radient/*` (all mutations POST; the only GET reads
+  are `state`, `voice/consent` and `voice/profiles`). Guard adds five POST routes: `guard/status`, `guard/consent`,
+  `guard/share`, `guard/dismiss` and `guard/revoke`. They use `ctx.connection.fetch.register`; an authenticated
   owner is required by Connection, and the plugin adds body caps (64 KiB JSON, 32 MiB voice JSON — two 10 MiB
   clips after base64 plus JSON overhead),
   strict body shapes and closed error envelopes `{ok:false,error:{code,message}}`.
@@ -155,8 +182,8 @@ and install key remain so a later status can recover a still-live consent via `/
   the public state projection are unchanged —
   otherwise an atomic, validated 0600 file at `<dsh-home>/data/dsh-radient/state.json`. Only selected tenant,
   enabled tool groups/scopes, Radient STT enabled + Voice Lock opt-in/profile id/previous selection, Hub auto-pull and installed-link
-  metadata/hashes, then Guard install id, sharing setting, consent binding (generations/scopes) and the bounded
-  numeric trace queue live there. **No tokens, audio, embeddings or profile metadata are stored there.**
+  metadata/hashes, then Guard install id, sharing setting, consent binding (generations/scopes), the highest
+  namespace epoch, the declined-offer digest and the bounded numeric trace queue live there. **No tokens, audio, embeddings or profile metadata are stored there.**
 - **Credentials**: `dsh-radient/account` (kind `grant`) holds the account grant payload only (format, client id,
   access/refresh tokens, expiry, scope, issuer) and is written/refreshed through DSH's serialized
   `modifyRecord`. Refresh is single-flight and preserves the rotated refresh token. The plugin never reads DSH's
@@ -172,8 +199,9 @@ and install key remain so a later status can recover a still-live consent via `/
   to end it elsewhere. Sign-out also disables Guard sharing, clears the local consent context and pending
   Guard queue, and retains the install id/key for an explicit later status recovery.
 - **Uninstall/reload**: effects remove the routes, MCP registration, speech provider, skill provider, the
-  `session/event` Guard listener, timers and storage handle (persisted Guard consent/queue survive a reload;
-  no upload starts until a successful status read); the previous speech selection is restored when it is still ours. Installed Hub files are left
+  `session/event` Guard listener, timers and storage handle (persisted Guard consent/queue survive a reload; a
+  fresh status read on the next start recovers a saved sharing choice before capture or upload resumes); the
+  previous speech selection is restored when it is still ours. Installed Hub files are left
   for the user unless they explicitly uninstall — the plugin never deletes user-authored skills.
 
 ## Development and testing
@@ -190,7 +218,7 @@ node --test test/*.test.js test/*.test.mjs
 node scripts/check.mjs        # syntax, manifest/locale JSON, dead-state/TODO scan, route/scope invariants
 ```
 
-Current run: `npm test` → 103 tests, 102 pass, 1 skipped (the optional storage-domain schema test
+Current run: `npm test` → 114 tests, 113 pass, 1 skipped (the optional storage-domain schema test
 skips when the two runtime dependencies are not installed in this checkout) and `node scripts/check.mjs`
 passes. In a throwaway `npm install` of the declared `zod@4.6.6` and
 `@deepseek-ai/dsh-storage-domain@0.3.0-rc.5`, all four store tests pass, including the real-domain schema
@@ -204,7 +232,7 @@ mapping and tenant validation; trial eligibility/terms guards; MCP registration 
 configure/re-register; DomainStore serialized global updates, round-trip link writes and the storage-domain
 payload schema; Voice Lock acceptance/rejection metadata, WAV duration, exact multipart form fields, label caps,
 prototype-key allowlist rejects, the two-max-clip body cap boundary, error mapping and the media-type whitelist;
-plain STT vs Voice Lock form selection, wrapped transcription results, provider toggle/restore and the separate Voice Lock opt-in; Guard canonical JSON and Ed25519 envelopes, status/prompt projection, full-offer consent signing, install/device persistence, staged capture gating (no consent → no capture, no share switch → no capture, no retroactive turn), trace reducer token normalization/spans/outcome/caps, signed batch upload and queue clearing, revocation-stale stop/clear, account-wide revoke, unavailable 404 handling, Guard route/static copy coverage; Hub path/cap validation, frontmatter parsing, install atomic files,
+plain STT vs Voice Lock form selection, wrapped transcription results, provider toggle/restore and the separate Voice Lock opt-in; Guard canonical JSON and Ed25519 envelopes, status/prompt projection, full-offer consent signing, install/device persistence, staged capture gating (no consent → no capture, no share switch → no capture, no retroactive turn), widened-offer binding continuity and decline-digest persistence, epoch monotonicity/reset, tenant-change reset, init resume, terminal refusal codes, trace reducer token normalization/spans/outcome/caps, real request-header/assistant-source metadata, signed batch upload and queue clearing, revocation-stale stop/clear, account-wide revoke, unavailable 404 handling, and Guard route/static copy coverage; Hub path/cap validation, frontmatter parsing, install atomic files,
 low-priority provider, symlink detection and symlink-safe uninstall, sync update/local-modified/conflict and
 uninstall. These are host unit/in-process tests; a full install into a live DSH profile and a real browser/account
 sign-in are QA steps performed outside this suite.
@@ -216,8 +244,9 @@ sign-in are QA steps performed outside this suite.
 - Voice Lock has no degraded passthrough, no streaming (the server path is batch) and no background-filtered
   badge; the DSH speech UI only sees localized `SpeechFailureCode`s, so setup guidance lives in the Radient
   settings card.
-- Guard telemetry's DSH v1 has no per-session picker, no local content check and no "work only" gate; while the
-  separate sharing switch is on it includes every new DeepSeek Harness session on this computer. It contributes
+- Guard telemetry's DSH v1 has no per-session picker, no on-device content check and no "work only" gate;
+  while the separate sharing switch is on it includes every new turn on this computer (including a new turn in
+  an already-open session) and never a turn already in progress when sharing is turned on. It contributes
   only the `trace_detail` scope family; it does not collect decisions, task reports or optional team attribution.
   The queue/backoff runs only while the plugin is loaded, is bounded at 256 traces, and a trace with no
   positive-duration span or more than 256 spans is skipped rather than truncated.

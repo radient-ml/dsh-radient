@@ -120,7 +120,13 @@ export class RadientHost {
     this.disposed = false
     this.voiceRefreshStarted = false
     this.dshVersion = dshVersion === undefined ? detectDshRuntimeVersion() : (dshVersion || null)
-    this.guardSurface = surface || detectGuardSurface()
+    const profileContext = this.service('profileContext')
+    this.guardSurface = surface || detectGuardSurface(process.env, {
+      profileName: profileContext && typeof profileContext.name === 'string' ? profileContext.name : undefined,
+      electron: Boolean(process.versions && process.versions.electron),
+      execPath: process.execPath,
+    })
+    this.guardResumePromise = null
     this.guardView = null
     this.guardCredential = null
     this.guardPending = []
@@ -159,7 +165,10 @@ export class RadientHost {
     this.guardPending = [...this.global.guard.pending]
     await this.refreshSignedIn()
     this.guardCredential = await this.readGuardCredential()
-    if (this.signedIn) this.refreshVoiceProfiles().catch(() => {})
+    if (this.signedIn) {
+      this.refreshVoiceProfiles().catch(() => {})
+      await this.guardResumeAfterSignIn()
+    }
   }
 
   startBackgroundSync() {
@@ -207,8 +216,13 @@ export class RadientHost {
   // --------------------------------------------------------------------- storage helpers
 
   async writeGlobal(mutator) {
+    const previousTenantId = this.global.selectedTenantId
     const next = await this.store.updateGlobal(current => mutator(normalizeGlobalState(current)))
     this.global = normalizeGlobalState(next)
+    // The selected organization is part of the Guard consent identity. Reset
+    // any in-memory live binding, pending queue and decline whenever a write
+    // (accountSelect, ensureDefaultTenant or sign-out) moves it.
+    if (previousTenantId !== this.global.selectedTenantId) await this.guardResetForAccount()
     return this.global
   }
 
@@ -662,6 +676,7 @@ export class RadientHost {
     this.refreshVoiceProfiles().catch(() => {})
     this.notifyVoiceState()
     this.startBackgroundSync()
+    this.guardResumeAfterSignIn().catch(() => {})
     return payload
   }
 
@@ -893,14 +908,12 @@ export class RadientHost {
   async accountSelect(body) {
     assertKeys(body, ['tenantId'])
     const tenantId = requireString(body.tenantId, 'tenantId', { min: 1, max: 200 })
-    const previousTenantId = this.global.selectedTenantId
     const me = mapMe(await this.apiGet('/v1/me'))
     this.membershipsCache = me.memberships
     if (!me.memberships.some(m => m.tenantId === tenantId)) {
       throw new SafeError(400, 'not_a_member', 'You are not a member of that organization.')
     }
     await this.writeGlobal(global => ({ ...global, selectedTenantId: tenantId }))
-    if (previousTenantId !== tenantId) await this.guardResetForAccount()
     return { selectedTenantId: tenantId }
   }
 
@@ -1996,8 +2009,12 @@ export class RadientHost {
   }
 
   guardCaptureEnabled() {
+    const selectedTenantId = this.global.selectedTenantId
+    const view = this.guardView
     return !this.disposed && this.signedIn === true
-      && this.guardView?.status === 'sharing'
+      && view?.consentLive === true
+      && view.tenantId === selectedTenantId
+      && this.guardConsentContext()?.tenantId === selectedTenantId
       && this.global.guard.shareSessions === true
       && this.guardHasTraceScope()
       && Boolean(this.guardCredential)
@@ -2006,6 +2023,7 @@ export class RadientHost {
   buildGuardState() {
     const view = this.guardView
     const consent = this.guardConsentContext()
+    const consentLive = view?.consentLive === true
     return {
       status: view?.status ?? 'unknown',
       checked: Boolean(view),
@@ -2013,11 +2031,12 @@ export class RadientHost {
       orgDisplayName: view?.orgDisplayName ?? this.global.guard.orgName ?? null,
       prompt: view?.prompt ?? null,
       shareSessions: this.global.guard.shareSessions === true,
-      traceAllowed: Boolean(consent && Array.isArray(consent.scopes) && consent.scopes.includes('trace_detail')),
-      scopes: view?.status === 'sharing' && consent ? [...consent.scopes] : null,
+      traceAllowed: Boolean(consentLive && consent && Array.isArray(consent.scopes) && consent.scopes.includes('trace_detail')),
+      scopes: consentLive && consent ? [...consent.scopes] : null,
       pending: this.guardPending.length,
       lastCheckedAt: view?.checkedAt ?? null,
       stopReason: view?.stopReason ?? null,
+      promptDeclined: Boolean(view?.prompt && this.global.guard.declinedDigest === view.prompt.renderedTermsDigest),
     }
   }
 
@@ -2148,10 +2167,18 @@ export class RadientHost {
       namespaceEpoch: null,
       checkedAt: this.now(),
       stopReason: null,
+      consentLive: false,
     }
   }
 
-  async guardStopForServer(stopReason) {
+  async clearGuardConsentContext() {
+    if (this.guardConsentContext() === null) return
+    try {
+      await this.writeGlobal(global => ({ ...global, guard: { ...global.guard, consent: null } }))
+    } catch { /* keep capture disabled in memory */ }
+  }
+
+  async guardStopForServer(stopReason, options = {}) {
     this.guardFlushTimerClear()
     this.guardTurns.clear()
     this.guardFlushFailures = 0
@@ -2159,18 +2186,20 @@ export class RadientHost {
     const orgName = this.guardView?.orgDisplayName ?? this.global.guard.orgName ?? null
     this.guardPending = []
     this.guardView = {
-      status: 'stopped',
+      status: options.status || 'stopped',
       tenantId,
       orgDisplayName: orgName,
       prompt: null,
-      namespaceEpoch: null,
+      namespaceEpoch: this.global.guard.namespaceEpoch ?? null,
       checkedAt: this.now(),
       stopReason: stopReason || null,
+      consentLive: false,
     }
     try {
+      await this.clearGuardPending()
       await this.writeGlobal(global => ({
         ...global,
-        guard: { ...global.guard, shareSessions: false, consent: null, pending: [] },
+        guard: { ...global.guard, shareSessions: false, consent: null },
       }))
     } catch { /* keep the in-memory stop */ }
   }
@@ -2182,11 +2211,38 @@ export class RadientHost {
     this.guardPending = []
     this.guardView = null
     try {
+      await this.clearGuardPending()
       await this.writeGlobal(global => ({
         ...global,
-        guard: { ...global.guard, shareSessions: false, consent: null, orgName: null, pending: [] },
+        guard: {
+          ...global.guard,
+          shareSessions: false, consent: null, orgName: null,
+          declinedDigest: null, namespaceEpoch: null,
+        },
       }))
     } catch { /* best effort while signing out */ }
+  }
+
+  async guardResetForNamespaceChange() {
+    this.guardFlushTimerClear()
+    this.guardTurns.clear()
+    this.guardFlushFailures = 0
+    this.guardPending = []
+    this.guardView = null
+    await this.clearGuardPending().catch(() => {})
+    try {
+      await this.writeGlobal(global => ({ ...global, guard: { ...global.guard, consent: null } }))
+    } catch { /* the new status is still applied; stale consent stays unusable without a view */ }
+  }
+
+  async guardResumeAfterSignIn() {
+    if (this.disposed || this.signedIn !== true) return
+    if (this.global.guard.shareSessions !== true || !this.global.guard.installId) return
+    if (!this.guardCredential || this.guardView?.consentLive === true) return
+    if (this.guardResumePromise) return this.guardResumePromise
+    const run = this.refreshGuardStatus().catch(() => {})
+    this.guardResumePromise = run
+    try { await run } finally { if (this.guardResumePromise === run) this.guardResumePromise = null }
   }
 
   async refreshGuardStatus(tenantId = null) {
@@ -2204,6 +2260,73 @@ export class RadientHost {
     }
     const parsed = normalizeGuardStatus(raw, tenant)
     if (!parsed) throw new SafeError(502, 'invalid_guard_response', 'Guard returned an unexpected response. Try again.')
+
+    // namespace_epoch is monotonic: a rolling pod can answer with a lower
+    // epoch after a higher one was observed. Discard that whole response.
+    const previousEpoch = this.global.guard.namespaceEpoch
+    const parsedEpoch = parsed.namespaceEpoch
+    if (parsedEpoch !== null && previousEpoch !== null && parsedEpoch < previousEpoch) {
+      return this.buildGuardState()
+    }
+    if (parsedEpoch !== null && (previousEpoch === null || parsedEpoch > previousEpoch)) {
+      if (previousEpoch !== null) await this.guardResetForNamespaceChange()
+      await this.writeGlobal(global => ({
+        ...global, guard: { ...global.guard, namespaceEpoch: parsedEpoch },
+      }))
+    }
+    const epoch = parsedEpoch ?? previousEpoch ?? null
+
+    // A decline is remembered for that exact offer only. A new/changed
+    // digest (or accepting again) clears it; doing nothing with no prompt
+    // does not lose it.
+    if (parsed.prompt && this.global.guard.declinedDigest
+      && this.global.guard.declinedDigest !== parsed.prompt.renderedTermsDigest) {
+      await this.writeGlobal(global => ({ ...global, guard: { ...global.guard, declinedDigest: null } }))
+    }
+
+    // A widened prompt (status consent_required) can coexist with the old
+    // live consent. The binding endpoint is the authority on whether any
+    // trace_detail consent is still usable; fetch it for both states.
+    let binding = null
+    let bindingErrorCode = null
+    if (parsed.status === 'sharing' || parsed.status === 'consent_required') {
+      try {
+        const rawBinding = await this.apiGet(`/v1/guard/binding?${this.guardQuery(tenant, installId)}`)
+        binding = normalizeGuardBinding(rawBinding)
+        if (!binding || binding.tenantId !== tenant) {
+          throw new SafeError(502, 'invalid_guard_response', 'Guard returned an unexpected response. Try again.')
+        }
+      } catch (error) {
+        if (error instanceof SafeError && error.status === 404) {
+          this.guardSetUnavailable(tenant, this.global.guard.orgName ?? null)
+          return this.buildGuardState()
+        }
+        if (error instanceof SafeError && error.code && GUARD_STOP_CODES.has(error.code)) {
+          bindingErrorCode = error.code
+        } else {
+          throw error
+        }
+      }
+    }
+    const consentLive = Boolean(binding)
+    if (binding) {
+      await this.setGuardConsentContext({
+        tenantId: tenant,
+        collectionRev: binding.collectionRev,
+        revocationGen: binding.revocationGen,
+        namespaceEpoch: epoch,
+        scopes: binding.scopes,
+      })
+    } else if (parsed.status === 'sharing') {
+      if (bindingErrorCode) {
+        await this.guardStopForServer(bindingErrorCode)
+        return this.buildGuardState()
+      }
+      throw new SafeError(502, 'invalid_guard_response', 'Guard returned an unexpected response. Try again.')
+    } else if (parsed.status === 'consent_required') {
+      await this.clearGuardConsentContext()
+    }
+
     const orgName = parsed.prompt?.orgDisplayName
       ?? this.global.guard.orgName
       ?? this.membershipsCache.find(member => member.tenantId === tenant)?.tenantName
@@ -2213,9 +2336,10 @@ export class RadientHost {
       tenantId: tenant,
       orgDisplayName: orgName,
       prompt: parsed.prompt,
-      namespaceEpoch: parsed.namespaceEpoch,
+      namespaceEpoch: epoch,
       checkedAt: this.now(),
       stopReason: null,
+      consentLive,
     }
     if (parsed.prompt?.orgDisplayName && parsed.prompt.orgDisplayName !== this.global.guard.orgName) {
       try {
@@ -2225,36 +2349,12 @@ export class RadientHost {
         }))
       } catch { /* display name is best effort */ }
     }
-    if (parsed.status === 'sharing') {
-      let binding
-      try {
-        binding = normalizeGuardBinding(await this.apiGet(`/v1/guard/binding?${this.guardQuery(tenant, installId)}`))
-      } catch (error) {
-        if (error instanceof SafeError && error.status === 404) {
-          this.guardSetUnavailable(tenant, orgName)
-          return this.buildGuardState()
-        }
-        if (error instanceof SafeError && error.code && GUARD_STOP_CODES.has(error.code)) {
-          await this.guardStopForServer(error.code)
-          return this.buildGuardState()
-        }
-        throw error
-      }
-      if (!binding || binding.tenantId !== tenant) {
-        throw new SafeError(502, 'invalid_guard_response', 'Guard returned an unexpected response. Try again.')
-      }
-      await this.setGuardConsentContext({
-        tenantId: tenant,
-        collectionRev: binding.collectionRev,
-        revocationGen: binding.revocationGen,
-        namespaceEpoch: parsed.namespaceEpoch,
-        scopes: binding.scopes,
-      })
+    if (consentLive) {
       this.guardFlushQueue().catch(() => {})
     } else {
       this.guardTurns.clear()
       this.guardFlushTimerClear()
-      await this.clearGuardPending()
+      if (parsed.status === 'consent_required') await this.clearGuardPending()
     }
     return this.buildGuardState()
   }
@@ -2330,6 +2430,7 @@ export class RadientHost {
         ? result.collection_rev : prompt.collectionRev
       const namespaceEpoch = result && Number.isSafeInteger(result.namespace_epoch) && result.namespace_epoch >= 1
         ? result.namespace_epoch : view.namespaceEpoch
+      const highestEpoch = Math.max(this.global.guard.namespaceEpoch ?? 0, namespaceEpoch ?? 0) || null
       const deviceId = result && typeof result.device_id === 'string' ? result.device_id : credential.deviceId
       credential = {
         ...credential,
@@ -2343,6 +2444,8 @@ export class RadientHost {
         guard: {
           ...global.guard,
           orgName: prompt.orgDisplayName,
+          declinedDigest: null,
+          namespaceEpoch: highestEpoch,
           consent: {
             tenantId: prompt.tenant,
             collectionRev,
@@ -2357,9 +2460,10 @@ export class RadientHost {
         tenantId,
         orgDisplayName: prompt.orgDisplayName,
         prompt: null,
-        namespaceEpoch: namespaceEpoch ?? null,
+        namespaceEpoch: highestEpoch,
         checkedAt: this.now(),
         stopReason: null,
+        consentLive: true,
       }
       if (this.global.guard.shareSessions === true) this.guardFlushQueue().catch(() => {})
       return this.buildGuardState()
@@ -2372,7 +2476,8 @@ export class RadientHost {
     assertKeys(body, ['enabled'])
     requireBoolean(body.enabled, 'enabled')
     if (body.enabled) {
-      if (this.guardView?.status !== 'sharing' || !this.guardHasTraceScope() || !this.guardCredential) {
+      if (this.guardView?.status !== 'sharing' || this.guardView?.consentLive !== true
+        || !this.guardHasTraceScope() || !this.guardCredential) {
         throw new SafeError(409, 'guard_consent_required', 'Allow Guard sharing for this computer first.')
       }
       await this.writeGlobal(global => ({ ...global, guard: { ...global.guard, shareSessions: true } }))
@@ -2381,19 +2486,52 @@ export class RadientHost {
       this.guardFlushTimerClear()
       this.guardTurns.clear()
       this.guardFlushFailures = 0
-      this.guardPending = []
-      await this.persistGuardPending().catch(() => {})
+      await this.clearGuardPending()
       await this.writeGlobal(global => ({
         ...global,
-        guard: { ...global.guard, shareSessions: false, pending: [] },
+        guard: { ...global.guard, shareSessions: false },
       }))
     }
     return this.buildGuardState()
   }
 
+  async guardDismiss(body) {
+    assertKeys(body, ['tenantId', 'renderedTermsDigest', 'decision'])
+    const tenantId = requireString(body.tenantId, 'tenantId', { min: 1, max: 200 })
+    const digest = requireString(body.renderedTermsDigest, 'renderedTermsDigest', { min: 1, max: 200 })
+    const decision = requireString(body.decision, 'decision', { min: 1, max: 20 })
+    if (decision !== 'decline' && decision !== 'later' && decision !== 'review') {
+      throw new SafeError(400, 'invalid_body', 'decision must be decline, later or review.')
+    }
+    const selected = await this.guardSelectedTenant()
+    if (selected !== tenantId) throw new SafeError(409, 'tenant_changed', 'The selected organization changed. Review Guard again.')
+    const view = this.guardView
+    const prompt = view?.status === 'consent_required' ? view.prompt : null
+    if (!prompt) throw new SafeError(409, 'consent_not_required', 'There is no Guard consent offer to answer.')
+    if (prompt.tenant !== tenantId || prompt.renderedTermsDigest !== digest) {
+      throw new SafeError(409, 'consent_changed', 'The Guard offer changed. Review it and try again.')
+    }
+    if (decision === 'review') {
+      await this.writeGlobal(global => ({ ...global, guard: { ...global.guard, declinedDigest: null } }))
+      return this.buildGuardState()
+    }
+    await this.writeGlobal(global => ({
+      ...global,
+      guard: {
+        ...global.guard,
+        declinedDigest: digest,
+        // "Don't share" on a first offer leaves no sharing enabled. "Keep
+        // current" on a widening keeps the already-live consent shared.
+        shareSessions: decision === 'decline' && view.consentLive !== true ? false : global.guard.shareSessions,
+      },
+    }))
+    return this.buildGuardState()
+  }
+
   async guardRevoke(body) {
     assertKeys(body, ['confirm'])
-    if (body.confirm !== undefined) requireBoolean(body.confirm, 'confirm')
+    requireBoolean(body.confirm, 'confirm')
+    if (body.confirm !== true) throw new SafeError(400, 'confirmation_required', 'Confirm that you want to stop Guard sharing.')
     const tenantId = this.guardView?.tenantId
       ?? this.guardConsentContext()?.tenantId
       ?? await this.guardSelectedTenant()
@@ -2401,7 +2539,7 @@ export class RadientHost {
       await this.guardRequest('/v1/guard/consents/revoke', { method: 'POST', json: { tenant: tenantId }, retryOn401: true })
     } catch (error) {
       if (error instanceof SafeError && error.status === 404) {
-        this.guardSetUnavailable(tenantId, this.guardView?.orgDisplayName ?? null)
+        await this.guardStopForServer('guard_not_available', { status: 'unavailable' })
         return this.buildGuardState()
       }
       throw error
@@ -2564,6 +2702,7 @@ export class RadientHost {
       post('guard/status', (body) => this.guardStatus(body)),
       post('guard/consent', (body) => this.guardConsent(body)),
       post('guard/share', (body) => this.guardShare(body)),
+      post('guard/dismiss', (body) => this.guardDismiss(body)),
       post('guard/revoke', (body) => this.guardRevoke(body)),
       get('voice/consent', (body) => this.voiceConsent(body)),
       get('voice/profiles', (body) => this.voiceProfilesList(body)),
