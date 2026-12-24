@@ -139,7 +139,7 @@ test('English dictionary covers every literal key and plural family used in the 
   // Dotted literals also appear as helper-table return values (error mapping,
   // tool descriptions, scope glosses, consent headings) rather than as direct
   // t() arguments. They must resolve too.
-  for (const match of source.matchAll(/'((?:voice|tools|hub|account|signIn|a11y|errors|common|header)\.[A-Za-z0-9_.]+)'/g)) {
+  for (const match of source.matchAll(/'((?:voice|tools|guard|hub|account|signIn|a11y|errors|common|header)\.[A-Za-z0-9_.]+)'/g)) {
     const key = match[1]
     if (key.endsWith('.') || key.indexOf('/') >= 0) continue
     if (Object.hasOwn(en, key)) continue
@@ -237,6 +237,20 @@ test('required user-facing states have keyed copy in the dictionary', () => {
     'voice.record.save',
     'voice.test.matched',
     'voice.test.notMatched',
+    'guard.tab',
+    'guard.prompt.title',
+    'guard.prompt.never',
+    'guard.prompt.decideLater',
+    'guard.prompt.dontShare',
+    'guard.prompt.share',
+    'guard.prompt.keepCurrent',
+    'guard.prompt.shareNew',
+    'guard.sharing.title',
+    'guard.sharing.switchLabel',
+    'guard.sharing.stop',
+    'guard.stop.title',
+    'guard.stop.confirm',
+    'guard.stop.keep',
   ]
   for (const key of required) assert.ok(Object.hasOwn(en, key), `required locale key missing: ${key}`)
   assert.ok(!Object.hasOwn(en, 'hub.publish'), 'publish UI copy must not ship without a publish endpoint')
@@ -245,6 +259,16 @@ test('required user-facing states have keyed copy in the dictionary', () => {
   assert.match(en['account.signOut.body'], /unless you check the box below, they stay connected/i)
   assert.match(en['hub.cautionSkill'], /invoked by your agent automatically/i)
   assert.match(en['hub.cautionSkill'], /Auto-updates can change the instructions/i)
+  assert.equal(en['guard.prompt.title'], 'Share Guard stats with {org}?')
+  assert.equal(en['guard.prompt.never'], 'Never sent: file paths, commands, prompts, code, model output or tool arguments.')
+  assert.equal(en['guard.prompt.decideLater'], 'Decide later')
+  assert.equal(en['guard.prompt.share'], 'Share')
+  assert.equal(en['guard.prompt.shareNew'], 'Share the new items')
+  assert.match(en['guard.sharing.title'], /sharing work-session telemetry with \{org\}/)
+  assert.match(en['guard.sharing.v1'], /no per-session picker/i)
+  assert.match(en['guard.stop.title'], /^Stop sharing with \{org\}\?$/)
+  assert.match(en['guard.stop.body'], /stops sharing from other computers/i)
+  assert.match(en['guard.stop.body'], /Copies in backups are gone within 31 days/i)
   // Desktop OAuth: the Host opens the default browser because window.open
   // loses user activation after the awaited host call. Both auth entry points
   // must opt in, and a Host-opened URL must not be opened a second time.

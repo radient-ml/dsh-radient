@@ -675,12 +675,12 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ConfirmDialog({ t, title, description, confirmLabel, danger, busy, onConfirm, onCancel, error, children }) {
+    function ConfirmDialog({ t, title, description, confirmLabel, cancelLabel, danger, busy, onConfirm, onCancel, error, children }) {
       return h(Modal, { t, title, description, onClose: onCancel, busy, small: true },
         children || null,
         error ? h(Notice, { t, tone: 'error', role: 'alert' }, h('span', { className: 'rd-body' }, error)) : null,
         h('div', { className: 'rd-modal-actions' },
-          h('button', { type: 'button', className: 'rd-btn', onClick: onCancel, disabled: !!busy }, t('common.cancel')),
+          h('button', { type: 'button', className: 'rd-btn', onClick: onCancel, disabled: !!busy }, cancelLabel || t('common.cancel')),
           h('button', {
             type: 'button',
             className: cx('rd-btn', danger ? 'rd-btn-danger' : 'rd-btn-primary'),
@@ -3255,6 +3255,336 @@ window.__ModuleLoader__.load({
     // Account tab
     // ---------------------------------------------------------------------
 
+    // --------------------------------------------------------------------- Radient Guard
+
+    function guardScopeText(t, scope, org) {
+      switch (scope) {
+        case 'decisions': return t('guard.scope.decisions')
+        case 'task_time': return t('guard.scope.taskTime')
+        case 'review_cycles': return t('guard.scope.reviewCycles')
+        case 'reports': return t('guard.scope.reports', { org: org || '' })
+        case 'trace_detail': return t('guard.scope.traceDetail')
+        case 'admin_share': return t('guard.scope.adminShare')
+        default: return String(scope)
+      }
+    }
+
+    function guardScopeShort(t, scope) {
+      switch (scope) {
+        case 'decisions': return t('guard.scopeShort.decisions')
+        case 'task_time': return t('guard.scopeShort.taskTime')
+        case 'review_cycles': return t('guard.scopeShort.reviewCycles')
+        case 'reports': return t('guard.scopeShort.reports')
+        case 'trace_detail': return t('guard.scopeShort.traceDetail')
+        case 'admin_share': return t('guard.scopeShort.adminShare')
+        default: return String(scope)
+      }
+    }
+
+    function guardReasonText(t, prompt) {
+      const org = safeText(prompt.orgDisplayName) || t('guard.unknownOrg')
+      switch (prompt.reason) {
+        case 'new_org': return t('guard.reason.newOrg', { org: org })
+        case 'widened': {
+          const added = (Array.isArray(prompt.addedScopes) ? prompt.addedScopes : [])
+            .map(function (scope) { return guardScopeShort(t, scope) }).join(', ')
+          return t('guard.reason.widened', { org: org, scopes: added || t('guard.scope.new') })
+        }
+        case 'reactivated': return t('guard.reason.reactivated', { org: org })
+        case 'plan_gap': return t('guard.reason.planGap', { org: org })
+        case 'new_device': return t('guard.reason.newDevice', { org: org })
+        case 'rejoined': return t('guard.reason.rejoined', { org: org })
+        default: return t('guard.reason.unknown', { org: org })
+      }
+    }
+
+    function guardScopeRows(t, prompt, org) {
+      const added = new Set(Array.isArray(prompt.addedScopes) ? prompt.addedScopes : [])
+      return (Array.isArray(prompt.scopes) ? prompt.scopes : []).map(function (scope) {
+        return h('li', { key: scope, className: 'rd-scope' },
+          h('span', { className: 'rd-body' }, guardScopeText(t, scope, org)),
+          added.has(scope) ? h('span', { className: 'rd-tag' }, t('guard.scope.new')) : null
+        )
+      })
+    }
+
+    function GuardTab({ t, state, refreshState, announce, links, selectedTenantId, refreshSignal }) {
+      const [data, setData] = useState(state && state.guard ? state.guard : null)
+      const [loading, setLoading] = useState(true)
+      const [error, setError] = useState(null)
+      const [busy, setBusy] = useState(null)
+      const [actionError, setActionError] = useState(null)
+      const [dismissed, setDismissed] = useState(null)
+      const [stopOpen, setStopOpen] = useState(false)
+      const [stopError, setStopError] = useState(null)
+      const [armed, setArmed] = useState(false)
+      const promptId = useId()
+      const mountedRef = useRef(true)
+
+      useEffect(function () {
+        mountedRef.current = true
+        return function () { mountedRef.current = false }
+      }, [])
+
+      const loadGuard = useCallback(function () {
+        setLoading(true)
+        setError(null)
+        setActionError(null)
+        return apiRequest('guard/status', 'POST', {}).then(function (value) {
+          if (!mountedRef.current) return
+          setData(value || null)
+          setDismissed(null)
+          setArmed(false)
+          setLoading(false)
+        }, function (err) {
+          if (!mountedRef.current) return
+          setError(err)
+          setLoading(false)
+        })
+      }, [selectedTenantId])
+
+      useEffect(function () { loadGuard() }, [loadGuard, refreshSignal])
+
+      const prompt = data && data.status === 'consent_required' ? data.prompt : null
+      const declined = !!(prompt && dismissed === prompt.renderedTermsDigest)
+      const safeId = 'rd-guard-decline-' + String(promptId).replace(/[^a-zA-Z0-9_-]/g, '') + '-' + String(prompt && prompt.collectionRev)
+
+      useEffect(function () {
+        if (!prompt || declined) return undefined
+        setArmed(false)
+        const timer = setTimeout(function () { if (mountedRef.current) setArmed(true) }, 500)
+        return function () { clearTimeout(timer) }
+      }, [prompt && prompt.renderedTermsDigest, declined])
+
+      useEffect(function () {
+        if (armed && prompt && !declined) focusElementById(safeId)
+      }, [armed, prompt && prompt.renderedTermsDigest, declined, safeId])
+
+      useEffect(function () {
+        if (!prompt || declined) return undefined
+        function onKeyDown(event) {
+          if (event.key !== 'Escape' || !armed || busy) return
+          setDismissed(prompt.renderedTermsDigest)
+        }
+        document.addEventListener('keydown', onKeyDown)
+        return function () { document.removeEventListener('keydown', onKeyDown) }
+      }, [prompt && prompt.renderedTermsDigest, declined, armed, busy])
+
+      async function acceptPrompt() {
+        if (!prompt || busy) return
+        setBusy('consent')
+        setActionError(null)
+        try {
+          const next = await apiRequest('guard/consent', 'POST', {
+            accept: true,
+            tenantId: prompt.tenant,
+            renderedTermsDigest: prompt.renderedTermsDigest,
+          })
+          if (!mountedRef.current) return
+          setData(next)
+          setDismissed(null)
+          announce(t('guard.announce.shared', { org: prompt.orgDisplayName || t('guard.unknownOrg') }))
+          if (refreshState) refreshState().catch(function () {})
+        } catch (err) {
+          if (!mountedRef.current) return
+          setActionError(err)
+          if (err && (err.code === 'consent_changed' || err.code === 'consent_not_required' || err.code === 'guard_offer_stale')) {
+            loadGuard()
+          }
+        } finally {
+          if (mountedRef.current) setBusy(null)
+        }
+      }
+
+      async function setShareSessions(nextEnabled) {
+        if (busy) return
+        setBusy('share')
+        setActionError(null)
+        try {
+          const next = await apiRequest('guard/share', 'POST', { enabled: nextEnabled })
+          if (!mountedRef.current) return
+          setData(next)
+          announce(nextEnabled ? t('guard.announce.sharingOn') : t('guard.announce.sharingOff'))
+          if (refreshState) refreshState().catch(function () {})
+        } catch (err) {
+          if (mountedRef.current) setActionError(err)
+        } finally {
+          if (mountedRef.current) setBusy(null)
+        }
+      }
+
+      async function stopSharing() {
+        if (busy) return
+        setBusy('stop')
+        setStopError(null)
+        try {
+          const next = await apiRequest('guard/revoke', 'POST', { confirm: true })
+          if (!mountedRef.current) return
+          setData(next)
+          setStopOpen(false)
+          setDismissed(null)
+          setActionError(null)
+          announce(t('guard.announce.stopped'))
+          if (refreshState) refreshState().catch(function () {})
+        } catch (err) {
+          if (mountedRef.current) setStopError(errorText(err, t, 'guard.error.stop'))
+        } finally {
+          if (mountedRef.current) setBusy(null)
+        }
+      }
+
+      const status = data && typeof data.status === 'string' ? data.status : 'unknown'
+      const org = safeText((data && data.orgDisplayName) || (prompt && prompt.orgDisplayName)) || t('guard.unknownOrg')
+      const checkButton = h('button', {
+        type: 'button', className: 'rd-btn rd-btn-sm', disabled: loading || !!busy,
+        onClick: function () { loadGuard() },
+      }, loading ? t('guard.loadingAction') : t('guard.refresh'))
+      const consoleLink = links && links.guard
+        ? h(ExternalLink, { t: t, href: links.guard }, t('guard.openConsole'))
+        : null
+
+      let content = null
+      if (!data && loading) {
+        content = h('div', { className: 'rd-card rd-stack', 'aria-busy': 'true' },
+          h('span', { className: 'rd-sr', role: 'status' }, t('guard.loading')),
+          h(SkeletonLine, { width: '42%' }), h(SkeletonLine, { width: '88%' }), h(SkeletonLine, { width: '64%' })
+        )
+      } else if (!data) {
+        content = h('div', { className: 'rd-card rd-stack' },
+          h('h3', { className: 'rd-card-title' }, t('guard.error.loadTitle')),
+          h('p', { className: 'rd-body' }, t('guard.error.loadBody')),
+          h('div', { className: 'rd-actions' }, checkButton)
+        )
+      } else if (status === 'consent_required' && prompt) {
+        const widened = Array.isArray(prompt.addedScopes) && prompt.addedScopes.length > 0
+        const orgLabel = safeText(prompt.orgDisplayName) || t('guard.unknownOrg')
+        if (declined) {
+          content = h('div', { className: 'rd-card rd-stack' },
+            h('h3', { className: 'rd-card-title' }, t('guard.prompt.title', { org: orgLabel })),
+            h('p', { className: 'rd-body' }, t('guard.prompt.dismissed')),
+            h('div', { className: 'rd-actions' },
+              h('button', {
+                type: 'button', className: 'rd-btn', disabled: !!busy,
+                onClick: function () { setDismissed(null) },
+              }, t('guard.prompt.reviewAgain')),
+              checkButton
+            )
+          )
+        } else {
+          content = h('div', { className: 'rd-card rd-stack' },
+            h('h3', { className: 'rd-card-title' }, t('guard.prompt.title', { org: orgLabel })),
+            h('p', { className: 'rd-body' }, guardReasonText(t, prompt)),
+            h('p', { className: 'rd-body' }, t('guard.prompt.wouldSend')),
+            h('ul', { className: 'rd-scope-list' }, guardScopeRows(t, prompt, orgLabel)),
+            h('p', { className: 'rd-body' }, t('guard.prompt.never')),
+            h('p', { className: 'rd-small' }, t('guard.prompt.onlyTrace')),
+            h('p', { className: 'rd-small' }, t('guard.prompt.v1')),
+            h(Disclosure, { summary: t('guard.prompt.whoSees') },
+              h('p', { className: 'rd-body' }, t('guard.prompt.whoSeesBody', { org: orgLabel }))
+            ),
+            actionError ? h(ErrorNotice, { t: t, error: actionError, fallbackKey: 'guard.error.consent' }) : null,
+            h('div', { className: 'rd-actions' },
+              h('button', {
+                id: safeId, type: 'button', className: 'rd-btn',
+                disabled: !armed || !!busy,
+                onClick: function () { setDismissed(prompt.renderedTermsDigest) },
+              }, widened ? t('guard.prompt.keepCurrent') : t('guard.prompt.dontShare')),
+              h('button', {
+                type: 'button', className: 'rd-btn', disabled: !armed || !!busy,
+                onClick: function () { setDismissed(prompt.renderedTermsDigest) },
+              }, t('guard.prompt.decideLater')),
+              h('button', {
+                type: 'button', className: 'rd-btn rd-btn-primary', disabled: !armed || !!busy,
+                onClick: acceptPrompt,
+              }, busy === 'consent' ? t('common.working') : widened ? t('guard.prompt.shareNew') : t('guard.prompt.share'))
+            ),
+            h('div', { className: 'rd-actions' }, checkButton, consoleLink)
+          )
+        }
+      } else if (status === 'sharing') {
+        const pendingText = data.pending === 0
+          ? t('guard.sharing.pendingNone')
+          : plural(t, 'guard.sharing.pending', data.pending)
+        const scopeNames = Array.isArray(data.scopes) && data.scopes.length
+          ? data.scopes.map(function (scope) { return guardScopeShort(t, scope) }).join(', ')
+          : ''
+        content = h('div', { className: 'rd-stack-lg' },
+          h('div', { className: 'rd-card rd-stack' },
+            h('h3', { className: 'rd-card-title' }, t('guard.sharing.title', { org: org })),
+            h('p', { className: 'rd-body' }, t('guard.sharing.sub')),
+            h('p', { className: 'rd-small' }, t('guard.sharing.v1')),
+            h('p', { className: 'rd-body' }, t('guard.prompt.never')),
+            h('div', { className: 'rd-switch-row' },
+              h('div', { className: 'rd-row-main' },
+                h('span', { className: 'rd-body rd-strong' }, t('guard.sharing.switchLabel')),
+                h('span', { className: 'rd-small', id: 'rd-guard-share-help' }, t('guard.sharing.switchDesc'))
+              ),
+              h(Switch, {
+                t: t, checked: data.shareSessions === true,
+                onChange: function (next) { setShareSessions(next) },
+                label: t('guard.sharing.switchLabel'),
+                disabled: !!busy || data.traceAllowed !== true,
+                describedBy: 'rd-guard-share-help',
+              })
+            ),
+            data.shareSessions
+              ? h('p', { className: 'rd-body' }, t('guard.sharing.on'))
+              : h('p', { className: 'rd-body' }, t('guard.sharing.off')),
+            data.traceAllowed !== true
+              ? h(Notice, { t: t, tone: 'warn' }, h('span', { className: 'rd-body' }, t('guard.sharing.noTrace')))
+              : null,
+            scopeNames ? h('p', { className: 'rd-small' }, t('guard.sharing.scopes', { scopes: scopeNames })) : null,
+            actionError ? h(ErrorNotice, { t: t, error: actionError, fallbackKey: 'guard.error.share' }) : null,
+            h('hr', { className: 'rd-divider' }),
+            h('p', { className: 'rd-body rd-num' }, pendingText),
+            h('div', { className: 'rd-actions' },
+              h('button', {
+                type: 'button', className: 'rd-btn rd-btn-danger', disabled: !!busy,
+                onClick: function () { setStopError(null); setStopOpen(true) },
+              }, t('guard.sharing.stop')),
+              checkButton,
+              consoleLink
+            )
+          )
+        )
+      } else {
+        const statusCopy = {
+          unavailable: ['guard.unavailable.title', 'guard.unavailable.body'],
+          org_off: ['guard.orgOff.title', 'guard.orgOff.body'],
+          entitlement_lapsed: ['guard.lapsed.title', 'guard.lapsed.body'],
+          membership_ended: ['guard.membership.title', 'guard.membership.body'],
+          stopped: ['guard.stopped.title', 'guard.stopped.body'],
+          unknown: ['guard.unavailable.title', 'guard.unavailable.body'],
+        }[status] || ['guard.unavailable.title', 'guard.unavailable.body']
+        content = h('div', { className: 'rd-card rd-stack' },
+          h('h3', { className: 'rd-card-title' }, t(statusCopy[0], { org: org })),
+          h('p', { className: 'rd-body' }, t(statusCopy[1], { org: org })),
+          h('div', { className: 'rd-actions' }, checkButton, consoleLink)
+        )
+      }
+
+      return h('div', { className: 'rd-stack-lg' },
+        error && data ? h(ErrorNotice, { t: t, error: error, fallbackKey: 'guard.error.load' }) : null,
+        h('p', { className: 'rd-body rd-muted' }, t('guard.intro')),
+        content,
+        loading && data ? h('p', { className: 'rd-small', role: 'status' }, t('guard.loadingAction')) : null,
+        stopOpen
+          ? h(ConfirmDialog, {
+              t: t,
+              title: t('guard.stop.title', { org: org }),
+              description: t('guard.stop.body', { org: org }),
+              confirmLabel: t('guard.stop.confirm'),
+              cancelLabel: t('guard.stop.keep'),
+              danger: true,
+              busy: busy === 'stop',
+              error: stopError,
+              onConfirm: stopSharing,
+              onCancel: function () { if (busy !== 'stop') setStopOpen(false) },
+            })
+          : null
+      )
+    }
+
     function derivePlanView(overview, state) {
       const memberships = overview && Array.isArray(overview.memberships) ? overview.memberships : []
       const selectedTenantId = (overview && overview.selectedTenantId) || (state && state.selectedTenantId) || null
@@ -3856,6 +4186,7 @@ window.__ModuleLoader__.load({
       const [snap, setSnap] = useState({ loading: true, state: null, error: null })
       const [overview, setOverview] = useState({ loading: false, data: null, error: null })
       const [overviewTick, setOverviewTick] = useState(0)
+      const [guardTick, setGuardTick] = useState(0)
       const [tab, setTab] = useState('account')
       const [signIn, setSignIn] = useState(null)
       const [live, setLive] = useState({ msg: '', n: 0 })
@@ -4037,6 +4368,7 @@ window.__ModuleLoader__.load({
         try {
           await refreshState()
           setOverviewTick(function (v) { return v + 1 })
+          setGuardTick(function (v) { return v + 1 })
         } catch (err) {
           setReloadError(errorText(err, t, 'account.loadFailed'))
         } finally {
@@ -4072,6 +4404,7 @@ window.__ModuleLoader__.load({
       const tabs = [
         { id: 'account', label: t('account.tab') },
         { id: 'tools', label: t('tools.tab') },
+        { id: 'guard', label: t('guard.tab') },
         { id: 'hub', label: t('hub.tab') },
         { id: 'voice', label: t('voice.tab') },
       ]
@@ -4114,6 +4447,16 @@ window.__ModuleLoader__.load({
           })
         } else if (tab === 'tools') {
           tabContent = h(ToolsTab, { t: t, state: state, refreshState: refreshState, announce: announce, links: links })
+        } else if (tab === 'guard') {
+          tabContent = h(GuardTab, {
+            t: t,
+            state: state,
+            refreshState: refreshState,
+            announce: announce,
+            links: links,
+            selectedTenantId: selectedTenantId,
+            refreshSignal: guardTick,
+          })
         } else if (tab === 'hub') {
           tabContent = h(AgentHubTab, {
             t: t,
@@ -4692,7 +5035,85 @@ window.__ModuleLoader__.load({
       "voice.record.keepRecording": "Keep recording",
       "voice.record.discard": "Discard recordings",
       "voice.record.back": "Back",
-      "voice.record.retakeNormal": "Retake normal clip"
+      "voice.record.retakeNormal": "Retake normal clip",
+      "guard.tab": "Guard",
+      "guard.intro": "Radient Guard is an optional, per-organization telemetry program for DeepSeek Harness. Sharing needs your consent here and, separately, the sharing switch below.",
+      "guard.loading": "Checking Radient Guard status…",
+      "guard.loadingAction": "Checking…",
+      "guard.refresh": "Check status",
+      "guard.openConsole": "Open Guard in Radient Console",
+      "guard.unknownOrg": "your organization",
+      "guard.error.loadTitle": "Couldn't check Radient Guard.",
+      "guard.error.loadBody": "Guard status couldn't be loaded. Check your connection and try again.",
+      "guard.error.load": "Couldn't check Radient Guard status.",
+      "guard.error.consent": "Guard could not record your choice. Try again.",
+      "guard.error.share": "Guard could not change the sharing switch. Try again.",
+      "guard.error.stop": "Guard could not stop sharing. Try again.",
+      "guard.unavailable.title": "Radient Guard isn't available for this organization.",
+      "guard.unavailable.body": "Guard may be turned off, or this account may not have access. An organization owner or admin can check in Radient Console.",
+      "guard.orgOff.title": "Radient Guard is off for {org}.",
+      "guard.orgOff.body": "An organization owner or admin can turn it on in Radient Console.",
+      "guard.lapsed.title": "Radient Guard needs an active Team plan for {org}.",
+      "guard.lapsed.body": "The organization's Team plan has lapsed. Ask an owner or admin to renew it, or open Radient Console to view the plan.",
+      "guard.membership.title": "Your membership in {org} has ended.",
+      "guard.membership.body": "Guard sharing is stopped for this account. Ask an organization owner or admin if you need access again.",
+      "guard.stopped.title": "You stopped sharing Guard stats.",
+      "guard.stopped.body": "Nothing from this computer is being shared. Check Guard status again if you want to share.",
+      "guard.prompt.title": "Share Guard stats with {org}?",
+      "guard.prompt.wouldSend": "From this computer, for new DeepSeek Harness sessions you start after you turn sharing on, Guard would send:",
+      "guard.prompt.never": "Never sent: file paths, commands, prompts, code, model output or tool arguments.",
+      "guard.prompt.onlyTrace": "This version of DeepSeek Harness only sends step-by-step task timing (trace_detail). It doesn't collect the other families listed above.",
+      "guard.prompt.v1": "This version has no per-session picker and no on-device content check yet. While sharing is on, every new DeepSeek Harness session on this computer is included.",
+      "guard.prompt.whoSees": "Who sees what",
+      "guard.prompt.whoSeesBody": "The 5-person minimum for aggregate event and report charts does not apply to safety diagnostics. If you share timing with admins, they can see how long each step took, along with your name and email, but not the content of the steps. If you also share safety signals on that computer, admins and assistants they authorize to read diagnostics can see eligible approval counts and wait times for the workspace and for you by name. Neither can see your private AI review.",
+      "guard.prompt.dontShare": "Don't share",
+      "guard.prompt.keepCurrent": "Keep current",
+      "guard.prompt.decideLater": "Decide later",
+      "guard.prompt.share": "Share",
+      "guard.prompt.shareNew": "Share the new items",
+      "guard.prompt.dismissed": "Nothing is shared. You can review the offer again or check status later.",
+      "guard.prompt.reviewAgain": "Review Guard offer",
+      "guard.scope.new": "New",
+      "guard.scope.decisions": "Guardrail results: whether each check allowed, asked or blocked, and the rule type",
+      "guard.scope.taskTime": "Task time, in ranges such as 5–15 min",
+      "guard.scope.reviewCycles": "Review rounds per change, and whether it merged or closed",
+      "guard.scope.reports": "Reports you choose to send from settings, such as a suspected exposed key, too much blocking, or another issue. In aggregate charts, {org} admins see counts only for report kinds that at least 5 people sent that day. No one at {org} can open your report. Radient staff open a report only when you ask us for help with it or the law requires it.",
+      "guard.scope.traceDetail": "Step-by-step relative timing of your tasks, without content (kept 14 days)",
+      "guard.scope.adminShare": "Let {org} admins see your step-by-step task timing with your name and email, but without your computer ID or the exact time the trace was recorded",
+      "guard.scopeShort.decisions": "Guardrail results",
+      "guard.scopeShort.taskTime": "task time",
+      "guard.scopeShort.reviewCycles": "review rounds",
+      "guard.scopeShort.reports": "reports",
+      "guard.scopeShort.traceDetail": "step-by-step timing",
+      "guard.scopeShort.adminShare": "admin sharing",
+      "guard.reason.newOrg": "{org} turned on Radient Guard.",
+      "guard.reason.widened": "{org} wants to collect more: {scopes}. Until you choose, Guard keeps sharing only what you already agreed to.",
+      "guard.reason.reactivated": "{org} turned Radient Guard back on. Nothing is shared until you choose again.",
+      "guard.reason.planGap": "{org}'s Team plan lapsed and restarted, so Guard needs your answer again. Nothing is shared until you choose.",
+      "guard.reason.newDevice": "This is a new computer for your Radient account. You choose per computer, so choose for this one.",
+      "guard.reason.rejoined": "You rejoined {org}. Your earlier answer ended when you left, so choose again.",
+      "guard.reason.unknown": "Review what {org} is asking to share through Guard.",
+      "guard.sharing.title": "DeepSeek Harness is sharing work-session telemetry with {org}",
+      "guard.sharing.sub": "Guard shares new DeepSeek Harness sessions from this computer only after you turn the switch below on.",
+      "guard.sharing.on": "Sharing is on for new DeepSeek Harness sessions.",
+      "guard.sharing.off": "Sharing is off for new DeepSeek Harness sessions.",
+      "guard.sharing.switchLabel": "Share new DeepSeek Harness sessions",
+      "guard.sharing.switchDesc": "Includes sessions that start while this switch is on. Turns that started before it is on are never included.",
+      "guard.sharing.v1": "This version has no per-session picker and no local content check. Every new DeepSeek Harness session is included while the switch is on.",
+      "guard.sharing.scopes": "Scopes you allowed: {scopes}.",
+      "guard.sharing.pendingNone": "No traces waiting to send.",
+      "guard.sharing.pending.one": "1 trace waiting to send",
+      "guard.sharing.pending.other": "{n} traces waiting to send",
+      "guard.sharing.stop": "Stop sharing",
+      "guard.sharing.noTrace": "This consent does not include step-by-step timing (trace_detail), so DeepSeek Harness cannot send Guard traces. Update your answer in Radient Console if Guard should collect them.",
+      "guard.stop.title": "Stop sharing with {org}?",
+      "guard.stop.body": "This also stops sharing from other computers. Guard stops sending from all your computers now and deletes your step-by-step timing. Copies in backups are gone within 31 days. Other records you already sent stay until they expire: raw stats after 90 days, released totals and reports after 180 days. Past totals that included you stay published. They never show you on your own.",
+      "guard.stop.confirm": "Stop sharing",
+      "guard.stop.keep": "Keep sharing",
+      "guard.announce.shared": "Guard consent recorded for {org}.",
+      "guard.announce.sharingOn": "Sharing is on for new DeepSeek Harness sessions.",
+      "guard.announce.sharingOff": "Sharing is off for new DeepSeek Harness sessions.",
+      "guard.announce.stopped": "Guard sharing stopped. Nothing from this computer is being shared."
     }
 
     // v1 ships the English source dictionary only. A missing zh dictionary
