@@ -1912,7 +1912,7 @@ window.__ModuleLoader__.load({
           await apiRequest('voice/provider', 'POST', body)
           const latest = await refreshState()
           if (nextEnabled) {
-            announce(t(wantsLock ? 'voice.lockOnDone' : 'voice.onDone'))
+            announce(t(wantsLock ? 'voice.lockOnDone' : voiceLockEnabled ? 'voice.lockOffDone' : 'voice.onDone'))
           } else {
             const nextVoice = latest && latest.voice ? latest.voice : null
             const nextProvider = nextVoice && (nextVoice.currentProviderId || nextVoice.providerId)
@@ -1994,12 +1994,12 @@ window.__ModuleLoader__.load({
       }
 
       const sttHelperText = !speechAvailable
-        ? t('voice.speechUnavailable')
+        ? null
         : enabled
-          ? t('voice.sttOn')
+          ? (mismatch ? t('voice.currentOther', { provider: providerLabel(currentProviderId) }) : t('voice.sttOn'))
           : t('voice.sttOff', { provider: currentProviderId ? providerLabel(currentProviderId) : t('voice.providerFallback') })
       const lockHelperText = !speechAvailable
-        ? t('voice.speechUnavailable')
+        ? null
         : !enabled
           ? t('voice.lockNeedsStt')
           : (profilesRes.loading && !profilesRes.data)
@@ -2215,7 +2215,7 @@ window.__ModuleLoader__.load({
               describedBy: switchHelpId,
             })
           ),
-          h('p', { id: switchHelpId, className: 'rd-small' }, sttHelperText),
+          sttHelperText ? h('p', { id: switchHelpId, className: 'rd-small' }, sttHelperText) : null,
           profilesRes.data
             ? h('p', { className: 'rd-small' }, plural(t, 'voice.profiles.count', profiles.length) + ' · ' + t('voice.currentProviderLine', { provider: providerLabel(currentProviderId || providerId) }))
             : null,
@@ -2248,7 +2248,7 @@ window.__ModuleLoader__.load({
               describedBy: lockHelpId,
             })
           ),
-          h('p', { id: lockHelpId, className: 'rd-small' }, lockHelperText)
+          lockHelperText ? h('p', { id: lockHelpId, className: 'rd-small' }, lockHelperText) : null
         ),
         h('section', { className: 'rd-group' },
           h('div', { className: 'rd-row' },
@@ -3011,8 +3011,9 @@ window.__ModuleLoader__.load({
 
       async function startAuthorization() {
         if (busy) return
-        // Must run synchronously in the click turn, before the awaited route.
-        const popup = openBrowserPopup()
+        // Reserve a tab synchronously in the click turn (web shells only).
+        // DSH Desktop denies window.open and uses the Host's default-browser opener.
+        const popup = isDesktopShell() ? null : openBrowserPopup()
         setPhase('starting')
         setError(null)
         try {
@@ -3977,7 +3978,7 @@ window.__ModuleLoader__.load({
       }, [signedIn])
 
       const startSignIn = useCallback(async function (providedPopup) {
-        const popup = providedPopup === undefined ? openBrowserPopup() : providedPopup
+        const popup = providedPopup === undefined ? (isDesktopShell() ? null : openBrowserPopup()) : providedPopup
         setSignIn({ phase: 'starting' })
         try {
           const value = await apiRequest('auth/start', 'POST', { openExternal: isDesktopShell() })
@@ -4005,7 +4006,7 @@ window.__ModuleLoader__.load({
       const signInAgain = useCallback(async function () {
         // Reserve the tab before any await: this click does refresh/sign-out
         // work first and would otherwise lose the browser's user activation.
-        const popup = openBrowserPopup()
+        const popup = isDesktopShell() ? null : openBrowserPopup()
         // A 401 account response means the Host has usually already cleared
         // the credential. Refresh first; if a stale local record is still
         // there, clear it without touching tools so the sign-in gate can run.
@@ -4269,7 +4270,7 @@ window.__ModuleLoader__.load({
       "account.role.admin": "Admin",
       "account.role.member": "Member",
       "account.role.owner": "Owner",
-      "account.signOut.body": "Signing out ends your Radient sign-in on this device. Agent Hub and Voice Lock settings will be unavailable until you sign in again. Radient tools are separate: unless you check the box below, they stay connected.",
+      "account.signOut.body": "Signing out ends your Radient sign-in on this device. Agent Hub and speech-to-text settings will be unavailable until you sign in again. Radient tools are separate: unless you check the box below, they stay connected.",
       "account.signOut.body2": "Pulled Agent Hub items and your DSH preferences stay on this device. Voice Lock profiles stay in your Radient account.",
       "account.signOut.cancel": "Cancel",
       "account.signOut.confirm": "Sign out",
@@ -4498,7 +4499,7 @@ window.__ModuleLoader__.load({
       "voice.aboutBody": "Radient speech-to-text sends your dictated audio to Radient's speech service. Enrollment audio is processed in memory and discarded; Radient stores an encrypted voiceprint for each profile. With Voice Lock on, audio is still sent to Radient, but only your enrolled voice is transcribed.",
       "voice.sttTitle": "Radient speech-to-text",
       "voice.sttLead": "Use Radient's speech-to-text for dictation in DeepSeek Harness. Audio you record is sent to Radient's speech service for transcription.",
-      "voice.sttBackground": "Standard speech recognition may include other voices and background speech in your recording. Voice Lock below can filter for your enrolled voice.",
+      "voice.sttBackground": "Standard speech recognition may include other voices and background speech in your recording. Voice Lock below can restrict transcription to your enrolled voice.",
       "voice.sttToggle": "Use Radient speech-to-text for dictation",
       "voice.sttOn": "On — dictation uses Radient speech-to-text.",
       "voice.sttOff": "Off — dictation uses {provider}.",
@@ -4511,6 +4512,7 @@ window.__ModuleLoader__.load({
       "voice.lockNeedsStt": "Turn on Radient speech-to-text above first.",
       "voice.lockNeedsProfile": "Set up a voice profile to turn on Voice Lock.",
       "voice.lockOnDone": "Voice Lock is on for dictation.",
+      "voice.lockOffDone": "Voice Lock is off. Radient speech-to-text stays on.",
       "voice.consent.agree": "Agree and start recording",
       "voice.consent.checkbox": "I understand and consent to enrolling my voiceprint (v{version}).",
       "voice.consent.fieldsLabel": "Full privacy disclosure",
@@ -4573,7 +4575,7 @@ window.__ModuleLoader__.load({
       "voice.profiles.created": "Voice profile saved.",
       "voice.profiles.default": "Default",
       "voice.profiles.deleteBody": "This deletes {label} and its voice data from your Radient account. This can't be undone.",
-      "voice.profiles.deleteBodyOnly": "It's your only profile, so Voice Lock will be turned off. Radient speech-to-text stays on.",
+      "voice.profiles.deleteBodyOnly": "It's your only profile. If Voice Lock is on, it will be turned off; your Radient speech-to-text setting is unchanged.",
       "voice.profiles.deleteConfirm": "Delete profile",
       "voice.profiles.deleteTitle": "Delete this voice profile?",
       "voice.profiles.deleted": "Voice profile deleted.",

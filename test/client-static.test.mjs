@@ -251,7 +251,7 @@ test('required user-facing states have keyed copy in the dictionary', () => {
   assert.equal((source.match(/openExternal: isDesktopShell\(\)/g) || []).length, 2)
   assert.equal((source.match(/if \(value\.browserOpened !== true\) openBrowserUrl\(/g) || []).length, 2)
   assert.match(source, /function openBrowserPopup\(\)/)
-  assert.match(source, /const popup = openBrowserPopup\(\)/)
+  assert.match(source, /isDesktopShell\(\) \? null : openBrowserPopup\(\)/)
   // Radient STT and Voice Lock are independent, explicit switches.
   assert.match(source, /voice\.sttToggle/)
   assert.match(source, /voice\.lockToggle/)

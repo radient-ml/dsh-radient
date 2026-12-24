@@ -1,6 +1,6 @@
 # Radient for DeepSeek Harness
 
-A **DeepSeek Harness (DSH) plugin** for Radient — the plugin for **Team Bridge, Vault, Guard, Agent Hub, Voice Lock speech-to-text (STT), Radient Pass account, credits and settings**. It adds the Radient settings section to DeepSeek Harness: sign in to your Radient account, review plan, credits and 30-day usage, connect Radient's hosted MCP tools, browse and auto-update Agent Hub skills, and use Radient Voice Lock as the DSH dictation provider.
+A **DeepSeek Harness (DSH) plugin** for Radient — the plugin for **Team Bridge, Vault, Guard, Agent Hub, Radient speech-to-text (STT) with optional Voice Lock, Radient Pass account, credits and settings**. It adds the Radient settings section to DeepSeek Harness: sign in to your Radient account, review plan, credits and 30-day usage, connect Radient's hosted MCP tools, browse and auto-update Agent Hub skills, and use Radient speech-to-text as the DSH dictation provider, with optional Voice Lock filtering.
 
 Search terms: DeepSeek Harness plugin, DSH plugin, Radient plugin, Team Bridge, Vault, Guard, Agent Hub, Voice Lock, voice input, STT, speech-to-text, MCP, OAuth, settings.
 
@@ -36,7 +36,7 @@ The bundle inserts one host row with non-secret settings:
 | Field | Default | Range | Meaning |
 |---|---|---|---|
 | `hubPollMinutes` | 30 | 5–1440 | How often links with **Update automatically** on are checked while the host runs |
-| `speechTimeoutMs` | 120000 | 10000–600000 | Timeout for Voice Lock requests and transcriptions |
+| `speechTimeoutMs` | 120000 | 10000–600000 | Timeout for Radient speech-to-text requests (including Voice Lock) |
 
 There is **no API-origin setting**. The API origin is a fixed constant (`https://api.radienthq.com`); making it
 configurable would create a token-phishing surface. For local testing only, process environment variables can
@@ -51,7 +51,7 @@ loopback redirect `<dsh web origin>/callback`.
 256-bit state, 10-minute single-use attempt and a temporary callback listener matching the exact loopback origin
 and `/callback`. The authorization code is exchanged server-side and the token is stored only in DSH's
 credentials record `dsh-radient/account`. The browser never receives an access or refresh token. The account
-grant is used for plan/credits/usage, the Team trial, Hub reads/installs and Voice Lock. In DSH Desktop the
+grant is used for plan/credits/usage, the Team trial, Hub reads/installs and Radient speech-to-text (with optional Voice Lock). In DSH Desktop the
 client asks the Host to open the freshly minted authorization URL in the default browser (Electron denies
 `window.open` after an awaited request); other shells reserve a tab synchronously at the click and navigate it
 when the URL arrives. The waiting panel keeps the manual link as a fallback.
@@ -61,7 +61,7 @@ when the URL arrives. The waiting panel keeps the manual link as a fallback.
 usage); the plugin requests only the whitelisted scopes for those groups plus `mcp:read`, always as an explicit
 scope string. It uses its own registered OAuth client, `dsh-radient-mcp` (display name **DeepSeek Harness**), and
 the DSH MCP callback path, so the consent page is the checked **Trusted by Radient** publisher state rather than
-a self-registered dynamic client. Connecting is never automatic on sign-in: the user sees the scopes and clicks
+a self-registered dynamic client. This requires the `dsh-radient-mcp` client from [agent-server PR #856](https://github.com/radient-ml/agent-server/pull/856) to be deployed. Connecting is never automatic on sign-in: the user sees the scopes and clicks
 Connect, which opens the console authorization page. Changing the scope selection requires a new authorization; the account sign-in is
 unaffected. **Disconnect** removes the local MCP grant; a server-side revocation is done in the Radient console
 (MCP → Connected assistants).
@@ -99,7 +99,7 @@ When Voice Lock is on, text is accepted only when the transcription result says 
 
 ## Permissions, network and local data
 
-- **Network**: only Radient (`https://api.radienthq.com` for account API, Voice Lock, Hub and MCP; the OAuth
+- **Network**: only Radient (`https://api.radienthq.com` for account API, speech-to-text (including Voice Lock), Hub and MCP; the OAuth
   authorization page is on `https://console.radienthq.com`). Console links are ordinary external links. No other
   host is contacted. No API base is configurable in settings.
 - **DSH routes**: owner-only exact fetch routes under `/api/radient/*` (all mutations POST; the only GET reads
@@ -143,7 +143,7 @@ node --test test/*.test.js test/*.test.mjs
 node scripts/check.mjs        # syntax, manifest/locale JSON, dead-state/TODO scan, route/scope invariants
 ```
 
-Current run: `npm test` → 78 tests, 77 pass, 1 skipped (the optional storage-domain schema test
+Current run: `npm test` → 80 tests, 79 pass, 1 skipped (the optional storage-domain schema test
 skips when the two runtime dependencies are not installed in this checkout) and `node scripts/check.mjs`
 passes. In a throwaway `npm install` of the declared `zod@4.6.6` and
 `@deepseek-ai/dsh-storage-domain@0.3.0-rc.5`, all four store tests pass, including the real-domain schema

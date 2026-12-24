@@ -138,6 +138,27 @@ test('transcription sends the exact fail-closed voiceprint form and returns the 
   }
 })
 
+test('Voice Lock accepts an unwrapped legacy transcription result too', async () => {
+  const created = await createHost({
+    fetchImpl: async (url) => {
+      if (url === `${API_ORIGIN}/v1/tools/voice-profiles`) return apiSuccess({ profiles: [{ id: 'vp_1' }] })
+      if (url === `${API_ORIGIN}/v1/tools/transcriptions`) {
+        return jsonResponse({ text: 'unwrapped', speaker_isolation: { applied: true, mode: 'voiceprint', degraded: false, outcome: 'matched' } })
+      }
+      throw new Error(url)
+    },
+  })
+  try {
+    created.host.voiceProfiles = [{ id: 'vp_1' }]
+    created.host.global.voice.enabled = true
+    created.host.global.voice.voiceLockEnabled = true
+    const result = await created.host.transcribeWithVoiceLock({ audio: makeWav(), language: 'auto' }, new AbortController().signal)
+    assert.equal(result.text, 'unwrapped')
+  } finally {
+    await created.cleanup()
+  }
+})
+
 test('plain Radient STT sends no voiceprint fields and accepts the wrapped result', async () => {
   let seen = null
   const created = await createHost({
@@ -465,6 +486,33 @@ test('Radient STT turns on without profiles; Voice Lock is an independent opt-in
       host.voiceProviderSet({ enabled: false, voiceLockEnabled: true }),
       error => error.code === 'invalid_body',
     )
+  } finally {
+    await created.cleanup()
+  }
+})
+
+test('deleting the last profile turns off Voice Lock but leaves Radient STT enabled', async () => {
+  let profiles = [{ id: 'vp_1', label: 'Me', is_default: true }]
+  const created = await createHost({
+    fetchImpl: async (url, options) => {
+      if (url === `${API_ORIGIN}/v1/tools/voice-profiles`) return apiSuccess({ profiles })
+      if (url === `${API_ORIGIN}/v1/tools/voice-profiles/vp_1` && options.method === 'DELETE') {
+        profiles = []
+        return apiSuccess({})
+      }
+      throw new Error(`${options && options.method} ${url}`)
+    },
+  })
+  try {
+    const host = created.host
+    host.voiceProfiles = [{ id: 'vp_1', label: 'Me', is_default: true }]
+    await host.writeGlobal(global => ({ ...global, voice: { ...global.voice, enabled: true, voiceLockEnabled: true, profileId: 'vp_1' } }))
+    await host.voiceDelete({ profileId: 'vp_1' })
+    assert.equal(host.global.voice.enabled, true)
+    assert.equal(host.global.voice.voiceLockEnabled, false)
+    assert.equal(host.global.voice.profileId, null)
+    assert.equal(host.buildVoiceState().enabled, true)
+    assert.equal(host.buildVoiceState().voiceLockEnabled, false)
   } finally {
     await created.cleanup()
   }

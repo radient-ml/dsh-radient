@@ -450,15 +450,14 @@ export class RadientHost {
    * when the renderer explicitly asks for it. This is only called for a URL
    * our own OAuth flow just minted.
    */
-  openExternalUrl(value) {
+  async openExternalUrl(value) {
     let url
     try { url = new URL(value) } catch { return false }
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return false
     if (url.username || url.password) return false
     if (this.openExternalImpl) {
       try {
-        const result = this.openExternalImpl(url.href)
-        if (result && typeof result.catch === 'function') result.catch(() => {})
+        await this.openExternalImpl(url.href)
         return true
       } catch { return false }
     }
@@ -476,9 +475,19 @@ export class RadientHost {
         args = [url.href]
       }
       const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true })
-      child.on('error', () => {})
-      child.unref()
-      return true
+      // Only report browserOpened after the OS launcher actually spawned, so
+      // the renderer can still fall back to its manual/click-time path if the
+      // platform command is missing. child_process emits exactly one of these.
+      return await new Promise(resolve => {
+        let settled = false
+        const finish = (opened) => {
+          if (settled) return
+          settled = true
+          resolve(opened)
+        }
+        child.once('spawn', () => { child.unref(); finish(true) })
+        child.once('error', () => finish(false))
+      })
     } catch { return false }
   }
 
@@ -542,7 +551,7 @@ export class RadientHost {
     }, AUTH_ATTEMPT_TTL_MS + 1000)
     timer.unref?.()
     attempt.timer = timer
-    const browserOpened = body.openExternal === true && this.openExternalUrl(authorizeUrl)
+    const browserOpened = body.openExternal === true ? await this.openExternalUrl(authorizeUrl) : false
     return { authorizeUrl, attemptId, expiresAt, ...(browserOpened ? { browserOpened: true } : {}) }
   }
 
@@ -978,7 +987,7 @@ export class RadientHost {
     if (view?.id !== undefined) result.attemptId = String(view.id)
     if (typeof view?.authorizationUrl === 'string') result.authorizationUrl = view.authorizationUrl
     if (typeof view?.lastError === 'string') result.lastError = toSafeText(view.lastError) ?? undefined
-    if (result.authorizationUrl && body.openExternal === true && this.openExternalUrl(result.authorizationUrl)) {
+    if (result.authorizationUrl && body.openExternal === true && await this.openExternalUrl(result.authorizationUrl)) {
       result.browserOpened = true
     }
     return result
