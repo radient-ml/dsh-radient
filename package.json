@@ -24,6 +24,7 @@
     "src",
     "cordis.patch.yml",
     "locale/*.json",
+    "i18n",
     "icon.svg",
     "README.md",
     "LICENSE",

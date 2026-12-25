@@ -23,14 +23,18 @@ function walk(dir, out = []) {
     if (entry === 'node_modules' || entry === '.git') continue
     const full = path.join(dir, entry)
     const stat = statSync(full)
-    if (stat.isDirectory()) walk(full, out)
-    else if (/\.(js|mjs)$/.test(entry) && !full.includes(`${path.sep}.worktrees${path.sep}`)) out.push(full)
+    // Skip nested worktrees inside root, without skipping every file when root
+    // itself is a .worktrees/<name> checkout.
+    const rel = path.relative(root, full)
+    if (stat.isDirectory()) {
+      if (entry !== '.worktrees') walk(full, out)
+    } else if (/\.(js|mjs)$/.test(entry) && !rel.split(path.sep).includes('.worktrees')) out.push(full)
   }
   return out
 }
 
 const jsFiles = [path.join(root, 'index.js'), ...walk(path.join(root, 'src')), ...walk(path.join(root, 'test')),
-  ...walk(path.join(root, 'scripts'))]
+  ...walk(path.join(root, 'scripts')), ...walk(path.join(root, 'i18n'))]
 for (const file of jsFiles) {
   try {
     execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' })
@@ -47,14 +51,25 @@ console.log(`syntax: ${jsFiles.length + 1} files checked`)
 
 const readJson = (relative) => JSON.parse(readFileSync(path.join(root, relative), 'utf8'))
 const manifest = readJson('package.json')
-for (const relative of ['locale/en.json', 'locale/zh.json']) {
+// Check every locale/<tag>.json present (en and zh are required baseline files;
+// additional target locales appear as translators deliver their meta files).
+const localeDir = path.join(root, 'locale')
+const localeFiles = ['locale/en.json', 'locale/zh.json']
+if (existsSync(localeDir)) {
+  for (const entry of readdirSync(localeDir).filter((name) => name.endsWith('.json')).sort()) {
+    const rel = `locale/${entry}`
+    if (!localeFiles.includes(rel)) localeFiles.push(rel)
+  }
+}
+for (const relative of localeFiles) {
   try {
     const locale = readJson(relative)
     check(locale.meta?.title === 'Radient', `${relative} meta.title`)
     check(typeof locale.meta?.description === 'string' && locale.meta.description.length > 20, `${relative} meta.description`)
+    check(!/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/.test(locale.meta.description), `${relative} meta.description bidi controls`)
   } catch (error) {
     failures += 1
-    console.error(`FAIL: ${relative} is not valid JSON: ${error.message}`)
+    console.error(`FAIL: ${relative} is not valid JSON or missing: ${error.message}`)
   }
 }
 check(manifest.name === '@radient-ml/dsh-radient', 'package name')
@@ -116,6 +131,12 @@ for (const dir of ['src']) {
 for (const file of ['index.js']) {
   const text = readFileSync(path.join(root, file), 'utf8')
   check(!/\b(TODO|FIXME|XXX)\b/.test(text), `${file} contains a TODO/FIXME marker`)
+}
+
+const { collectI18nErrors, REQUIRE_ALL_LOCALES } = await import('./i18n-check.mjs')
+for (const message of collectI18nErrors({ requireAll: REQUIRE_ALL_LOCALES })) {
+  failures += 1
+  console.error(`FAIL: i18n: ${message}`)
 }
 
 if (failures > 0) {
