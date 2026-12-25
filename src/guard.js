@@ -317,9 +317,87 @@ export function projectGuardEvent(event) {
   return null
 }
 
+function isValidSpanInterval(offset, duration) {
+  return Number.isFinite(offset) && offset >= 0
+    && Number.isFinite(duration) && duration > 0
+    && offset + duration <= 24 * 60 * 60 * 1000
+}
+
+/** Union overlapping or touching [offset, offset + duration) intervals of one kind, in time order. */
+function unionKindIntervals(spans) {
+  const sorted = [...spans].sort((a, b) => a.offset - b.offset || a.duration - b.duration)
+  const merged = []
+  for (const span of sorted) {
+    const prev = merged[merged.length - 1]
+    const end = span.offset + span.duration
+    if (prev && span.offset <= prev.offset + prev.duration) {
+      const prevEnd = prev.offset + prev.duration
+      if (end > prevEnd) prev.duration = end - prev.offset
+    } else {
+      merged.push({ offset: span.offset, duration: span.duration, kind: span.kind })
+    }
+  }
+  return merged
+}
+
+/**
+ * Largest-remainder budget split across present kinds with per-kind capacity caps.
+ * There are at most 7 span kinds, far below maxSpans, so every present kind keeps
+ * at least one span and the budgets sum to at most maxSpans.
+ */
+function apportionSpanBudget(countsByKind, maxSpans) {
+  const kinds = [...countsByKind.keys()].sort()
+  const budgets = new Map(kinds.map(kind => [kind, 1]))
+  let remaining = Math.max(0, maxSpans - kinds.length)
+  let active = kinds.filter(kind => countsByKind.get(kind) > 1)
+  while (remaining > 0 && active.length > 0) {
+    let roomTotal = 0
+    for (const kind of active) roomTotal += countsByKind.get(kind) - budgets.get(kind)
+    let granted = 0
+    const remainders = []
+    for (const kind of active) {
+      const room = countsByKind.get(kind) - budgets.get(kind)
+      const exact = (remaining * room) / roomTotal
+      const floor = Math.floor(exact)
+      const grant = Math.min(room, floor)
+      budgets.set(kind, budgets.get(kind) + grant)
+      granted += grant
+      remainders.push({ kind, frac: exact - floor, left: room - grant })
+    }
+    remaining -= granted
+    remainders.sort((a, b) => b.frac - a.frac || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0))
+    for (const item of remainders) {
+      if (remaining === 0) break
+      if (item.left > 0) {
+        budgets.set(item.kind, budgets.get(item.kind) + 1)
+        remaining -= 1
+      }
+    }
+    active = active.filter(kind => budgets.get(kind) < countsByKind.get(kind))
+  }
+  return budgets
+}
+
+/** Merge chronological intervals into `budget` contiguous chunks [first.offset, last.end). */
+function chunkKindIntervals(intervals, budget) {
+  if (intervals.length <= budget) return intervals
+  const chunks = []
+  for (let i = 0; i < budget; i += 1) {
+    const first = intervals[Math.floor((i * intervals.length) / budget)]
+    const last = intervals[Math.floor(((i + 1) * intervals.length) / budget) - 1]
+    chunks.push({
+      offset: first.offset,
+      duration: last.offset + last.duration - first.offset,
+      kind: first.kind,
+    })
+  }
+  return chunks
+}
+
 /**
  * Reduce one completed turn to a guard_trace_v2 record, or null when the turn
- * must be skipped (in-progress/fork seed, no duration, over the per-trace caps).
+ * must be skipped (in-progress/fork seed, no valid spans, or still over the byte cap).
+ * Turns over the server's 256-span cap are coalesced, never dropped for span count.
  *
  * @param events Session events including the turn's turn/start .. turn/end
  * @param meta {sessionId, agentPreset?, role?, clientVersion?, surface?}
@@ -410,43 +488,55 @@ export function reduceGuardTrace(events, meta = {}) {
     }
   }
 
-  let candidateCount = 0
-  const spans = []
+  // Validate intervals before counting toward any cap. The server caps traces at
+  // TraceDetailMaxSpans (256); dropping heavier turns used to bias Guard latency
+  // and token metrics downward. Coalescing keeps the turn outcome, duration
+  // envelope, tokens and per-kind busy time while fitting the 256-span budget.
+  // Token and tool_call_count math below still reads full records, not spans.
+  const validByKind = new Map()
+  const addCandidate = (offset, duration, kind) => {
+    if (!isValidSpanInterval(offset, duration)) return
+    if (!validByKind.has(kind)) validByKind.set(kind, [])
+    validByKind.get(kind).push({ offset, duration, kind })
+  }
   for (const [step, stepTime] of stepStarts) {
     const assistant = assistantByStep.get(step)
     if (!assistant) continue
-    candidateCount += 1
-    const duration = assistant.time - stepTime
-    if (Number.isFinite(duration) && duration > 0) {
-      spans.push({ offset: stepTime - turnStart, duration, kind: 'model_call' })
-    }
+    addCandidate(stepTime - turnStart, assistant.time - stepTime, 'model_call')
   }
   for (const call of toolCalls) {
     const results = resultsByCall.get(call.callId) || []
     const result = results.find(event => Number.isFinite(event.time) && event.time >= call.time)
     if (!result) continue
-    candidateCount += 1
-    const duration = result.time - call.time
-    if (Number.isFinite(duration) && duration > 0) {
-      spans.push({ offset: call.time - turnStart, duration, kind: guardToolWorkKind(call.name) })
+    addCandidate(call.time - turnStart, result.time - call.time, guardToolWorkKind(call.name))
+  }
+
+  const mergedByKind = new Map()
+  let mergedTotal = 0
+  for (const [kind, list] of validByKind) {
+    const merged = unionKindIntervals(list)
+    mergedByKind.set(kind, merged)
+    mergedTotal += merged.length
+  }
+  const coalesced = []
+  if (mergedTotal <= GUARD_LIMITS.maxSpans) {
+    for (const merged of mergedByKind.values()) coalesced.push(...merged)
+  } else {
+    const counts = new Map([...mergedByKind].map(([kind, merged]) => [kind, merged.length]))
+    const budgets = apportionSpanBudget(counts, GUARD_LIMITS.maxSpans)
+    for (const [kind, merged] of mergedByKind) {
+      coalesced.push(...chunkKindIntervals(merged, budgets.get(kind)))
     }
   }
-  if (candidateCount > GUARD_LIMITS.maxSpans || spans.length > GUARD_LIMITS.maxSpans) return null
-  if (spans.length === 0) return null
-  spans.sort((a, b) => a.offset - b.offset || a.duration - b.duration || a.kind.localeCompare(b.kind))
-  const publicSpans = []
-  for (let i = 0; i < spans.length; i += 1) {
-    const span = spans[i]
-    if (!Number.isFinite(span.offset) || span.offset < 0) continue
-    if (!Number.isFinite(span.duration) || span.duration <= 0) continue
-    if (span.offset + span.duration > 24 * 60 * 60 * 1000) continue
-    publicSpans.push({
-      span_id: (i + 1).toString(16).padStart(32, '0'),
-      kind: span.kind,
-      offset_ms: span.offset,
-      duration_ms: span.duration,
-    })
-  }
+
+  // Sort before assigning span_id so identical input yields byte-identical traces.
+  coalesced.sort((a, b) => a.offset - b.offset || a.duration - b.duration || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0))
+  const publicSpans = coalesced.map((span, i) => ({
+    span_id: (i + 1).toString(16).padStart(32, '0'),
+    kind: span.kind,
+    offset_ms: span.offset,
+    duration_ms: span.duration,
+  }))
   if (publicSpans.length === 0) return null
 
   let inputTokens = 0
