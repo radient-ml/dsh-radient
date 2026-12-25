@@ -1,0 +1,2672 @@
+{
+  "a11y.opensInConsole": {
+    "role": "screen-reader label",
+    "note": "Assistive-technology label read out of visual context; keep concise, non-visual and unambiguous."
+  },
+  "a11y.opensInNewTab": {
+    "role": "screen-reader label",
+    "note": "Assistive-technology label read out of visual context; keep concise, non-visual and unambiguous."
+  },
+  "a11y.progress": {
+    "role": "screen-reader label",
+    "note": "Assistive-technology label read out of visual context; keep concise, non-visual and unambiguous."
+  },
+  "a11y.recordingProgress": {
+    "role": "screen-reader label",
+    "note": "Assistive-technology label read out of visual context; keep concise, non-visual and unambiguous."
+  },
+  "a11y.tabs": {
+    "role": "screen-reader label",
+    "note": "Assistive-technology label read out of visual context; keep concise, non-visual and unambiguous."
+  },
+  "account.account.signOut": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.account.signedInAs": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact.",
+    "placeholders": [
+      "email"
+    ]
+  },
+  "account.account.title": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.chip.credits": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact.",
+    "placeholders": [
+      "amount"
+    ]
+  },
+  "account.chip.creditsUnavailable": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.chip.paymentIssue": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.chip.planEnded": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.chip.trial": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.chip.trialDays.one": {
+    "role": "plural message (one branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches."
+  },
+  "account.chip.trialDays.other": {
+    "role": "plural message (other branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "account.chip.trialEnded": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.chip.trialEndsToday": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.credits.add": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.balance": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.empty": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.failed": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.held": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning.",
+    "placeholders": [
+      "amount"
+    ]
+  },
+  "account.credits.last30": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.loading": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.noUsage": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.requests.one": {
+    "role": "plural message (one branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches."
+  },
+  "account.credits.requests.other": {
+    "role": "plural message (other branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "account.credits.shared": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.title": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.tokens.one": {
+    "role": "plural message (one branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches."
+  },
+  "account.credits.tokens.other": {
+    "role": "plural message (other branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "account.credits.unavailable": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.usageFailed": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.viewUsage": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.credits.yourUsage": {
+    "role": "plan / credits / billing",
+    "note": "Billing/credit figure copy: credits are a prepaid USD-denominated balance; never imply postpaid billing or change unit/currency meaning."
+  },
+  "account.emailUnavailable": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.loadFailed": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.local.body": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.local.title": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.org.label": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.org.personal": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.org.switchFailed": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.org.switched": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact.",
+    "placeholders": [
+      "organization"
+    ]
+  },
+  "account.plan.activeBody": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.daysLeft.one": {
+    "role": "plural message (one branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches."
+  },
+  "account.plan.daysLeft.other": {
+    "role": "plural message (other branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "account.plan.eligibleBody": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.endedBody": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.endsToday": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.failed": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.loading": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.manage": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.memberBilling": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.memberSubscribe": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.memberTrial": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.noOrgBody": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.noTeamBody": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.none": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.openBilling": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.openConsole": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.paymentIssue": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.periodEnd": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact.",
+    "placeholders": [
+      "date"
+    ]
+  },
+  "account.plan.seats.one": {
+    "role": "plural message (one branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches."
+  },
+  "account.plan.seats.other": {
+    "role": "plural message (other branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "account.plan.startTrial": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.statusActive": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.statusEnded": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.statusPayment": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.statusTrial": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.statusUnknown": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.subscribe": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.team": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.title": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.trial": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.trialBody": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact.",
+    "placeholders": [
+      "date"
+    ]
+  },
+  "account.plan.trialBodyNoDate": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.trialEnded": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact.",
+    "placeholders": [
+      "date"
+    ]
+  },
+  "account.plan.trialEndedBody": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.trialEndedNoDate": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.trialUsed": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.unknown": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.unknownBody": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.view": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.plan.whatAfterTrial": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.role.admin": {
+    "role": "plan / credits / billing",
+    "note": "Organization membership role name; use standard business role terminology for owner / admin / member."
+  },
+  "account.role.member": {
+    "role": "plan / credits / billing",
+    "note": "Organization membership role name; use standard business role terminology for owner / admin / member."
+  },
+  "account.role.owner": {
+    "role": "plan / credits / billing",
+    "note": "Organization membership role name; use standard business role terminology for owner / admin / member."
+  },
+  "account.signOut.body": {
+    "role": "plan / credits / billing",
+    "note": "Critical meaning: signing out leaves Radient tools connected unless the user checks the disconnect box. Never imply tools disconnect by default."
+  },
+  "account.signOut.body2": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.signOut.cancel": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.signOut.confirm": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.signOut.disconnect": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.signOut.done": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.signOut.failed": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.signOut.title": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.signOut.toolsNote": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.signOut.toolsStill": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.summary.unnamed": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.tab": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "common.cancel": {
+    "role": "button/action",
+    "note": "Short reusable UI action label; keep brief for narrow settings layouts."
+  },
+  "common.delete": {
+    "role": "button/action",
+    "note": "Short reusable UI action label; keep brief for narrow settings layouts."
+  },
+  "common.refreshing": {
+    "role": "button/action",
+    "note": "Short reusable UI action label; keep brief for narrow settings layouts."
+  },
+  "common.tryAgain": {
+    "role": "button/action",
+    "note": "Short reusable UI action label; keep brief for narrow settings layouts."
+  },
+  "common.language": {
+    "role": "language selector label",
+    "note": "Label of the plugin language override dropdown in the Radient section header."
+  },
+  "common.languageAuto": {
+    "role": "language selector option",
+    "note": "Default dropdown option meaning: follow DeepSeek Harness app language. Keep concise enough for a select menu."
+  },
+  "common.working": {
+    "role": "button/action",
+    "note": "Short reusable UI action label; keep brief for narrow settings layouts."
+  },
+  "errors.badResponse": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.generic": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.network": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.signInRequired": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.forbidden": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.quotaExceeded": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.rateLimited": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.timeout": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.serviceUnavailable": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.methodNotAllowed": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.internalError": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.requestFailed": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "errors.invalidRequest": {
+    "role": "error message",
+    "note": "Actionable error message: state what failed and one concrete next step; never promise success or expose internal codes/stack details."
+  },
+  "header.console": {
+    "role": "header action / link copy",
+    "note": "Settings header action or external console link; keep concise."
+  },
+  "header.reload": {
+    "role": "header action / link copy",
+    "note": "Settings header action or external console link; keep concise."
+  },
+  "header.reloadAria": {
+    "role": "header action / link copy",
+    "note": "Settings header action or external console link; keep concise."
+  },
+  "hub.availableFalse": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.browse": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.browseButton": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.bundleUnsupported": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.caution": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.cautionSkill": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.clearFilters": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.back": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.by": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate.",
+    "placeholders": [
+      "authors"
+    ]
+  },
+  "hub.detail.failed": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.files": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "hub.detail.hide": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.installHint": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.installedNote": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.loading": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.noDescription": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.noFiles": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.removed": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.revision": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate.",
+    "placeholders": [
+      "revision"
+    ]
+  },
+  "hub.detail.show": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.untitledFile": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.updated": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate.",
+    "placeholders": [
+      "date"
+    ]
+  },
+  "hub.detail.version": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate.",
+    "placeholders": [
+      "version"
+    ]
+  },
+  "hub.detail.visibility.org": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.detail.visibility.public": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.empty": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.emptyHint": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.error.insufficient_role": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.error.not_a_member": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.error.team_plan_required": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.install": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installFailed": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installSkillOnly": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installSuccess": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim.",
+    "placeholders": [
+      "name"
+    ]
+  },
+  "hub.installUnavailable": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installed": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedBadge": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.autoSaved": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.autoUpdate": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.autoUpdateHelp": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.checkAll": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.checking": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.empty": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.emptyHint": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.lastChecked": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim.",
+    "placeholders": [
+      "time"
+    ]
+  },
+  "hub.installedView.linkChecked": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim.",
+    "placeholders": [
+      "time"
+    ]
+  },
+  "hub.installedView.linkFailed": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.neverChecked": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.remove": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.removeBody": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.removeConfirm": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.removeTitle": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim.",
+    "placeholders": [
+      "name"
+    ]
+  },
+  "hub.installedView.removed": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim.",
+    "placeholders": [
+      "name"
+    ]
+  },
+  "hub.installedView.revision": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim.",
+    "placeholders": [
+      "revision"
+    ]
+  },
+  "hub.installedView.stateConflict": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.stateFailed": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.stateInstalled": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.stateLocalModified": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.stateNever": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.stateRemoved": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.stateUpdate": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.stateUpdating": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.syncDone": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim.",
+    "placeholders": [
+      "checked",
+      "updated"
+    ]
+  },
+  "hub.installedView.syncFailed": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.tagConflict": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.tagLocal": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.tagRemoved": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.upToDate": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.update": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installedView.updateAvailable": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.installing": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Security sensitive: skills can be invoked automatically by the agent and auto-updates can change their instructions. Never soften caution, permission scope, or unsupported-bundle warnings; keep SKILL.md and scope tokens verbatim."
+  },
+  "hub.kind.agent": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.kind.agent.one": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.kind.all": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.kind.skill": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.kind.skill.one": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.kind.team": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.kind.team.one": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.kind.unknown.one": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.kindFilterAria": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.loadFailed": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.loading": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.mcpNote": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.modeAria": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.openDetails": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate.",
+    "placeholders": [
+      "name"
+    ]
+  },
+  "hub.org.noOrg": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.orgName": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.public": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.results.one": {
+    "role": "plural message (one branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches."
+  },
+  "hub.results.other": {
+    "role": "plural message (other branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "hub.searchButton": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.searchFailed": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.searchLabel": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.searchPlaceholder": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.searching": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.tab": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.untitled": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.visibilityAria": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "nav": {
+    "role": "navigation label",
+    "note": "Settings sidebar label. Keep the brand name Radient untranslated."
+  },
+  "signIn.after.more": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.after.plan": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.after.tools": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.afterTitle": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.button": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.cancel": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.cancelled": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.expired": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.failed": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.helper": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.lead": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.openAgain": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.starting": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.stateFailed": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.stateLoading": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.success": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.title": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.tryAgain": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.waiting": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "signIn.waitingBody": {
+    "role": "auth / sign-in copy",
+    "note": "Account OAuth sign-in flow copy. Describe user actions accurately (browser or desktop sign-in, waiting, expiry, cancel); never imply automatic or background sign-in."
+  },
+  "tools.applyAfter": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.authorize": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.browserHelper": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.cancel": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.cancelled": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.cancelling": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.chooseTool": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.connected": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.consoleMcp": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.disconnect": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.disconnectBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.disconnectConfirm": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.disconnectFailed": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.disconnectTitle": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.disconnected": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.lead": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.openAuthAgain": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.openingBrowser": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.permissions.base": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact. Keep scope tokens verbatim (do not translate or alter): mcp:read."
+  },
+  "tools.permissions.next": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.permissions.none": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.permissions.summary": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.permissionsCount.one": {
+    "role": "plural message (one branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches."
+  },
+  "tools.permissionsCount.other": {
+    "role": "plural message (other branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "tools.policy": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.reason.binding": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.reason.expired": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.reason.generic": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.reason.missing": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.reason.rejected": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.reason.scope": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.reauthorise": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.save": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.saveFailed": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.saving": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.scope.bridge.manage": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.scope.bridge.read": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.scope.bridge.write": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.scope.guard.read": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.scope.hub.read": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.scope.hub.write": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.scope.mcp.read": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.scope.pass.read": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.scope.unknown": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.scope.vault.read": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.selectionChanged": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.selectionChangedBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.separateGrants": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.connected": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.connectedBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.connectedCount.one": {
+    "role": "plural message (one branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches."
+  },
+  "tools.status.connectedCount.other": {
+    "role": "plural message (other branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "tools.status.connecting": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.connectingBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.disabled": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.disabledBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.failed": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.failedBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.needsAuth": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.needsAuthBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.noTools": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.noToolsBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.notConnected": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.notConnectedBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.reauth": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.reauthBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.reconnecting": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.reconnectingBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.waiting": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.status.waitingBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tab": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.teamPlan": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.bridge.desc": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.bridge.name": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.guard.desc": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.guard.name": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.hub.desc": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.hub.name": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.pass.desc": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.pass.name": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.vault.desc": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.vault.name": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.unavailable": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "voice.about": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.aboutBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sttTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.sttLead": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.sttBackground": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.sttToggle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.sttOn": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.sttOff": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact.",
+    "placeholders": [
+      "provider"
+    ]
+  },
+  "voice.useStt": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.lockTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.lockLead": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.lockToggle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.lockOn": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.lockOff": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.lockNeedsStt": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.lockNeedsProfile": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.lockOnDone": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.lockOffDone": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.agree": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.checkbox": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact.",
+    "placeholders": [
+      "version"
+    ]
+  },
+  "voice.consent.fieldsLabel": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.heading.batch": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.heading.enrollment": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.heading.live": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.heading.retention": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.heading.storage": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.heading.vendor": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.lead": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.limitExpiry": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "voice.consent.limitProfiles": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "voice.consent.limitSamples": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "voice.consent.loadFailed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.loading": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.noDetails": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.stale": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.title": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.consent.version": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact.",
+    "placeholders": [
+      "version"
+    ]
+  },
+  "voice.consent.zeroRetention": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Security/biometric consent critical: Voice Lock enrolls and matches stored voiceprint audio samples. Keep explicit consent, independent STT vs Voice Lock switches, and personal-account requirement exact."
+  },
+  "voice.currentOther": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "provider"
+    ]
+  },
+  "voice.defaultChanged": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.defaultFailed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.clipped": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.consentStale": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.generic": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.invalidAudio": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.limit": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.lowSnr": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.multiSpeaker": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.personalAuth": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.plan": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.sampleLimit": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.tooLarge": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.tooLong": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.error.tooShort": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.errors.network": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.mic.back": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.deniedBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.deniedBodyDesktop": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.deniedTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.insecureBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.insecureTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.noneBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.noneTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.permissionHint": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.processingErrorBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.processingErrorTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.recordingErrorBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.recordingErrorTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.unavailableBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.unavailableTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.unsupportedBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.mic.unsupportedTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Microphone permission error guidance: keep browser vs desktop (DeepSeek Harness app) settings distinction accurate."
+  },
+  "voice.notAuth": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.offDone": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "provider"
+    ]
+  },
+  "voice.onDone": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.add": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.addSample": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.created": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.default": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.deleteBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "label"
+    ]
+  },
+  "voice.profiles.deleteBodyOnly": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.deleteConfirm": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.deleteTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.deleted": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.editLabel": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.empty": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.emptyBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.expires": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "date"
+    ]
+  },
+  "voice.profiles.fallbackLabel": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "voice.profiles.labelLabel": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.lastUsed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "date"
+    ]
+  },
+  "voice.profiles.limit": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "voice.profiles.loadFailed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.loading": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.neverUsed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.renameSave": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.renamed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.sampleLimit": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "voice.profiles.sensitivityTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "label"
+    ]
+  },
+  "voice.profiles.setup": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.setupTime": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.test": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.titleMany": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.titleOne": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.profiles.useForDictation": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "label"
+    ]
+  },
+  "voice.providerFailed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.providerFallback": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.providerName": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.providerUnknown": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.canStop": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.cancel": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.checking": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.elapsed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "s"
+    ]
+  },
+  "voice.record.gotIt": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.keepGoing": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.label": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.labelDefault": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.listening": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.max": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.minHelp": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.normalInstruction": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.notAuth": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.overview": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.phraseNormal": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.phraseQuiet": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.phraseSample": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.quietInstruction": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.quietOptional": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.recordQuiet": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.requesting": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.retakeQuiet": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.retry": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.save": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.saveFailed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.savedBoth": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.savedBothBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.savedNormal": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.saving": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.secondsReadout": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "s"
+    ]
+  },
+  "voice.record.start": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.step.consent": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.step.normal": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.step.quiet": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.stop": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.tooShort": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sample.added": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sample.failed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sample.lead": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sample.title": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sensitivity.failed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sensitivity.help.relaxed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sensitivity.help.standard": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sensitivity.help.strict": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sensitivity.relaxed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sensitivity.standard": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.sensitivity.strict": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.speechUnavailable": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.speechUnavailableHelp": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.tab": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.again": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.cancel": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.checking": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.details": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.done": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.effectiveThreshold": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "threshold"
+    ]
+  },
+  "voice.test.failClosedNote": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.failed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.lead": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "label"
+    ]
+  },
+  "voice.test.matched": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.matchedBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.notMatched": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.notMatchedBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.score": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "score"
+    ]
+  },
+  "voice.test.snr": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "snr"
+    ]
+  },
+  "voice.test.start": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.threshold": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "threshold"
+    ]
+  },
+  "voice.test.title": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.voiced": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "seconds"
+    ]
+  },
+  "voice.record.maxSeconds": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "s"
+    ]
+  },
+  "voice.test.hint": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.test.readout": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "s"
+    ]
+  },
+  "voice.failClosed": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.currentProviderLine": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other.",
+    "placeholders": [
+      "provider"
+    ]
+  },
+  "voice.profiles.count.one": {
+    "role": "plural message (one branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches."
+  },
+  "voice.profiles.count.other": {
+    "role": "plural message (other branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "account.signInAgain": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "account.signOut.residual": {
+    "role": "plan / credits / billing",
+    "note": "Account plan, seat and prepaid credit copy. Keep billing state (trial, active, past_due) and organization role meaning exact."
+  },
+  "hub.org.teamPlanTitle": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "hub.org.teamPlanBody": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.org.viewTeamPlan": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "hub.org.noAccess": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "hub.org.askAdmin": {
+    "role": "Agent Hub skills marketplace",
+    "note": "Agent Hub skill discovery/install copy. Skills are third-party agent instructions; keep install availability, auto-update and permission meaning accurate."
+  },
+  "voice.record.discardTitle": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.discardBody": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.keepRecording": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.discard": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.back": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "voice.record.retakeNormal": {
+    "role": "Voice Lock biometric speech & consent",
+    "note": "Voice Lock speaker-verification and microphone copy. Voice Lock and Radient speech-to-text are independent switches; never imply enabling one enables the other."
+  },
+  "guard.tab": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.intro": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.loading": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.loadingAction": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.refresh": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.openConsole": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.unknownOrg": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.error.loadTitle": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.error.loadBody": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.error.load": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.error.consent": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.error.share": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.error.stop": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.unavailable.title": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.unavailable.body": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.orgOff.title": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.orgOff.body": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.lapsed.title": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.lapsed.body": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.membership.title": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.membership.body": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.stopped.title": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.stopped.body": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.stopped.serverTitle": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.stopped.serverBody": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.unknown.title": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.unknown.body": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.prompt.title": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.prompt.wouldSend": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: only NEW turns after enabling are included; turns already in progress are never included. Do not imply new DSH sessions or per-session picker / on-device content check exists (trace_detail only)."
+  },
+  "guard.prompt.never": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: exhaustive list of data NEVER sent (file paths, commands, prompts, code, model output, tool arguments). Do not omit, merge or weaken any category."
+  },
+  "guard.prompt.inProgress": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: only NEW turns after enabling are included; turns already in progress are never included. Do not imply new DSH sessions or per-session picker / on-device content check exists (trace_detail only)."
+  },
+  "guard.prompt.onlyTrace": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.prompt.v1": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: only NEW turns after enabling are included; turns already in progress are never included. Do not imply new DSH sessions or per-session picker / on-device content check exists (trace_detail only)."
+  },
+  "guard.prompt.whoSees": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.prompt.whoSeesBody": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.prompt.dontShare": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.prompt.keepCurrent": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.prompt.decideLater": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.prompt.share": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.prompt.shareNew": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.prompt.dismissed": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.prompt.dismissedWidened": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: only NEW turns after enabling are included; turns already in progress are never included. Do not imply new DSH sessions or per-session picker / on-device content check exists (trace_detail only)."
+  },
+  "guard.prompt.reviewAgain": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.scope.new": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.scope.decisions": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.scope.taskTime": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.scope.reviewCycles": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.scope.reports": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.scope.traceDetail": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.scope.adminShare": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.scopeShort.decisions": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.scopeShort.taskTime": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.scopeShort.reviewCycles": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.scopeShort.reports": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.scopeShort.traceDetail": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.scopeShort.adminShare": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.reason.newOrg": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.reason.widened": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org",
+      "scopes"
+    ]
+  },
+  "guard.reason.reactivated": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.reason.planGap": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.reason.newDevice": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.reason.rejoined": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.reason.unknown": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.sharing.titleOn": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: trace_detail is a literal scope token (keep verbatim). Preserve no per-session picker / no on-device content check disclosures and owner/admin requirement.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.sharing.titleOff": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: trace_detail is a literal scope token (keep verbatim). Preserve no per-session picker / no on-device content check disclosures and owner/admin requirement.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.sharing.sub": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: trace_detail is a literal scope token (keep verbatim). Preserve no per-session picker / no on-device content check disclosures and owner/admin requirement."
+  },
+  "guard.sharing.on": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: trace_detail is a literal scope token (keep verbatim). Preserve no per-session picker / no on-device content check disclosures and owner/admin requirement."
+  },
+  "guard.sharing.off": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: trace_detail is a literal scope token (keep verbatim). Preserve no per-session picker / no on-device content check disclosures and owner/admin requirement."
+  },
+  "guard.sharing.switchLabel": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: trace_detail is a literal scope token (keep verbatim). Preserve no per-session picker / no on-device content check disclosures and owner/admin requirement."
+  },
+  "guard.sharing.switchDesc": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: trace_detail is a literal scope token (keep verbatim). Preserve no per-session picker / no on-device content check disclosures and owner/admin requirement."
+  },
+  "guard.sharing.v1": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: only NEW turns after enabling are included; turns already in progress are never included. Do not imply new DSH sessions or per-session picker / on-device content check exists (trace_detail only)."
+  },
+  "guard.sharing.scopeNote": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: distinguishes this computer vs all your computers and exact retention windows (31 days backups, 90 days raw stats, 180 days released totals/reports). Keep all numbers, units and scope limits exact."
+  },
+  "guard.sharing.onlyTrace": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: trace_detail is a literal scope token (keep verbatim). Preserve no per-session picker / no on-device content check disclosures and owner/admin requirement."
+  },
+  "guard.sharing.scopes": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: trace_detail is a literal scope token (keep verbatim). Preserve no per-session picker / no on-device content check disclosures and owner/admin requirement.",
+    "placeholders": [
+      "scopes"
+    ]
+  },
+  "guard.sharing.pendingNone": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: trace_detail is a literal scope token (keep verbatim). Preserve no per-session picker / no on-device content check disclosures and owner/admin requirement."
+  },
+  "guard.sharing.pending.one": {
+    "role": "plural message (one branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches."
+  },
+  "guard.sharing.pending.other": {
+    "role": "plural message (other branch)",
+    "note": "Flat CLDR plural branch — never use ICU {count, plural, ...} syntax. Placeholders other than {n} must match the English .other string; {n} may be omitted only on zero/one/two branches.",
+    "placeholders": [
+      "n"
+    ]
+  },
+  "guard.sharing.stop": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: trace_detail is a literal scope token (keep verbatim). Preserve no per-session picker / no on-device content check disclosures and owner/admin requirement."
+  },
+  "guard.sharing.noTrace": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: distinguishes this computer vs all your computers and exact retention windows (31 days backups, 90 days raw stats, 180 days released totals/reports). Keep all numbers, units and scope limits exact."
+  },
+  "guard.stop.title": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: distinguishes this computer vs all your computers and exact retention windows (31 days backups, 90 days raw stats, 180 days released totals/reports). Keep all numbers, units and scope limits exact.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.stop.body": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: distinguishes this computer vs all your computers and exact retention windows (31 days backups, 90 days raw stats, 180 days released totals/reports). Keep all numbers, units and scope limits exact."
+  },
+  "guard.stop.bodyNoTrace": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: distinguishes this computer vs all your computers and exact retention windows (31 days backups, 90 days raw stats, 180 days released totals/reports). Keep all numbers, units and scope limits exact."
+  },
+  "guard.stop.confirm": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: distinguishes this computer vs all your computers and exact retention windows (31 days backups, 90 days raw stats, 180 days released totals/reports). Keep all numbers, units and scope limits exact."
+  },
+  "guard.stop.keep": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: distinguishes this computer vs all your computers and exact retention windows (31 days backups, 90 days raw stats, 180 days released totals/reports). Keep all numbers, units and scope limits exact."
+  },
+  "guard.announce.shared": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning.",
+    "placeholders": [
+      "org"
+    ]
+  },
+  "guard.announce.sharingOn": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.announce.sharingOff": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "guard.announce.stopped": {
+    "role": "Guard security telemetry consent",
+    "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  }
+}

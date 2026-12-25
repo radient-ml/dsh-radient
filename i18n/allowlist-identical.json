@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "key": "guard.tab",
+      "reason": "Feature product name Guard stays Latin in tab labels per glossary §1.1"
+    },
+    {
+      "key": "tools.tool.guard.name",
+      "reason": "Feature product name Guard stays Latin as tool name per glossary §1.1"
+    },
+    {
+      "key": "tools.tool.bridge.name",
+      "reason": "Feature product name Team Bridge stays Latin per glossary §1.1"
+    },
+    {
+      "key": "tools.tool.hub.name",
+      "reason": "Feature product name Agent Hub stays Latin per glossary §1.1"
+    },
+    {
+      "key": "tools.tool.vault.name",
+      "reason": "Feature product name Vault stays Latin per glossary §1.1"
+    },
+    {
+      "key": "hub.tab",
+      "reason": "Feature product name Agent Hub stays Latin in tab labels per glossary §1.1"
+    },
+    {
+      "key": "voice.lockTitle",
+      "reason": "Feature product name Voice Lock stays Latin in headings per glossary §1.1"
+    },
+    {
+      "key": "voice.record.elapsed",
+      "reason": "{s} s is numeric placeholder plus SI second symbol, identical across locales"
+    },
+    {
+      "key": "account.credits.tokens.many",
+      "locale": "fr",
+      "reason": "token stays Latin in fr per fr.md kept-English list; plural {n} tokens is exact French"
+    },
+    {
+      "key": "account.credits.tokens.other",
+      "locale": "fr",
+      "reason": "token stays Latin in fr per fr.md kept-English list; plural {n} tokens is exact French"
+    },
+    {
+      "key": "hub.detail.version",
+      "locale": "fr",
+      "reason": "Version is the identical French noun"
+    },
+    {
+      "key": "hub.detail.visibility.public",
+      "locale": "fr",
+      "reason": "Public is the identical French adjective"
+    },
+    {
+      "key": "hub.public",
+      "locale": "fr",
+      "reason": "Public is the identical French adjective"
+    },
+    {
+      "key": "hub.kind.agent",
+      "locale": "fr",
+      "reason": "Agents is the exact French plural of agent per glossary"
+    },
+    {
+      "key": "hub.kind.agent.one",
+      "locale": "fr",
+      "reason": "Agent is the exact French singular of agent per glossary"
+    },
+    {
+      "key": "voice.sensitivity.standard",
+      "locale": "fr",
+      "reason": "Standard is the identical French adjective"
+    },
+    {
+      "key": "account.credits.unavailable",
+      "reason": "Em dash symbol placeholder for unavailable balance figure; locale-independent punctuation"
+    },
+    {
+      "key": "hub.kind.unknown.one",
+      "locale": "pt",
+      "reason": "Portuguese label for Item is Item (identical spelling); fallback Agent Hub item-kind label"
+    },
+    {
+      "key": "account.credits.tokens.many",
+      "locale": "pt",
+      "reason": "PT-BR plural of LLM token is tokens (loanword kept Latin per glossary); {n} tokens is exact natural label"
+    },
+    {
+      "key": "account.credits.tokens.other",
+      "locale": "pt",
+      "reason": "PT-BR plural of LLM token is tokens (loanword kept Latin per glossary); {n} tokens is exact natural label"
+    },
+    {
+      "key": "account.plan.title",
+      "locale": "es",
+      "reason": "Spanish noun for plan is 'plan' per glossary (identical spelling to English Plan label)"
+    },
+    {
+      "key": "account.credits.tokens.other",
+      "locale": "es",
+      "reason": "'token'/'tokens' is kept Latin in es per style guide; Spanish plural label '{n} tokens' equals en"
+    },
+    {
+      "key": "account.credits.tokens.many",
+      "locale": "es",
+      "reason": "CLDR many branch also renders '{n} tokens' in Spanish (token is a kept Latin loanword)"
+    }
+  ]
+}
