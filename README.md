@@ -153,9 +153,12 @@ resumes a paused or declined state). A lower epoch from a rolling pod is ignored
 
 The bounded pending trace queue is stored in the plugin's global preferences (domain storage, or its 0600 JSON
 state file) until a signed batch is accepted. It contains only numeric trace records, never prompts. Uploads
-use the account access token (never the MCP token/API key) with no Origin or Cookie. A trace with no positive
-duration, more than 256 spans, a missing/unknown `turn/end` outcome or a forked seed is skipped rather than
-truncated. Retries are in-process exponential backoff; a host start recovers a persisted sharing choice by
+use the account access token (never the MCP token/API key) with no Origin or Cookie. A trace with no valid
+positive-duration span, a missing/unknown `turn/end` outcome or a forked seed is skipped. Turns with more than
+256 spans are not dropped: overlapping or touching same-kind intervals are unioned first, and kinds still over
+the 256-span budget (the server's per-trace span cap) are coalesced into chronological chunks so every present
+kind is represented within <=256 spans and <=64 KiB. Retries are in-process exponential backoff; a host start
+recovers a persisted sharing choice by
 reading status when the auth credential is present, and never uploads before a fresh successful status read.
 Sign-out, organization switch and a server stop clear the queue and local consent state; the install id and
 install key remain so a later status can recover a still-live consent via `/v1/guard/binding`. A paused status
@@ -218,7 +221,7 @@ node --test test/*.test.js test/*.test.mjs
 node scripts/check.mjs        # syntax, manifest/locale JSON, dead-state/TODO scan, route/scope invariants
 ```
 
-Current run: `npm test` → 114 tests, 113 pass, 1 skipped (the optional storage-domain schema test
+Current run: `npm test` → 117 tests, 116 pass, 1 skipped (the optional storage-domain schema test
 skips when the two runtime dependencies are not installed in this checkout) and `node scripts/check.mjs`
 passes. In a throwaway `npm install` of the declared `zod@4.6.6` and
 `@deepseek-ai/dsh-storage-domain@0.3.0-rc.5`, all four store tests pass, including the real-domain schema
@@ -232,7 +235,7 @@ mapping and tenant validation; trial eligibility/terms guards; MCP registration 
 configure/re-register; DomainStore serialized global updates, round-trip link writes and the storage-domain
 payload schema; Voice Lock acceptance/rejection metadata, WAV duration, exact multipart form fields, label caps,
 prototype-key allowlist rejects, the two-max-clip body cap boundary, error mapping and the media-type whitelist;
-plain STT vs Voice Lock form selection, wrapped transcription results, provider toggle/restore and the separate Voice Lock opt-in; Guard canonical JSON and Ed25519 envelopes, status/prompt projection, full-offer consent signing, install/device persistence, staged capture gating (no consent → no capture, no share switch → no capture, no retroactive turn), widened-offer binding continuity and decline-digest persistence, epoch monotonicity/reset, tenant-change reset, init resume, terminal refusal codes, trace reducer token normalization/spans/outcome/caps, real request-header/assistant-source metadata, signed batch upload and queue clearing, revocation-stale stop/clear, account-wide revoke, unavailable 404 handling, and Guard route/static copy coverage; Hub path/cap validation, frontmatter parsing, install atomic files,
+plain STT vs Voice Lock form selection, wrapped transcription results, provider toggle/restore and the separate Voice Lock opt-in; Guard canonical JSON and Ed25519 envelopes, status/prompt projection, full-offer consent signing, install/device persistence, staged capture gating (no consent → no capture, no share switch → no capture, no retroactive turn), widened-offer binding continuity and decline-digest persistence, epoch monotonicity/reset, tenant-change reset, init resume, terminal refusal codes, trace reducer token normalization/spans/outcome/coalescing/caps, real request-header/assistant-source metadata, signed batch upload and queue clearing, revocation-stale stop/clear, account-wide revoke, unavailable 404 handling, and Guard route/static copy coverage; Hub path/cap validation, frontmatter parsing, install atomic files,
 low-priority provider, symlink detection and symlink-safe uninstall, sync update/local-modified/conflict and
 uninstall. These are host unit/in-process tests; a full install into a live DSH profile and a real browser/account
 sign-in are QA steps performed outside this suite.
@@ -248,8 +251,10 @@ sign-in are QA steps performed outside this suite.
   while the separate sharing switch is on it includes every new turn on this computer (including a new turn in
   an already-open session) and never a turn already in progress when sharing is turned on. It contributes
   only the `trace_detail` scope family; it does not collect decisions, task reports or optional team attribution.
-  The queue/backoff runs only while the plugin is loaded, is bounded at 256 traces, and a trace with no
-  positive-duration span or more than 256 spans is skipped rather than truncated.
+  The queue/backoff runs only while the plugin is loaded and is bounded at 256 traces. A turn with no
+  positive-duration span is omitted, but a turn exceeding the 256-span server cap is coalesced into <=256
+  spans (overlapping/touching same-kind intervals unioned, remaining over-budget intervals chunked in time)
+  rather than skipped — so on heavy turns one emitted span can cover several consecutive steps or tool calls.
 - **Trial start** is not a settings form or an agent tool: **Start free 30-day Team trial** opens your
   organization's Team page in Radient Console, which owns the Terms confirmation. The host also exposes the
   owner-only (DSH connection owner) `POST /api/radient/trial/start` route with the same eligibility and terms checks; the settings UI
