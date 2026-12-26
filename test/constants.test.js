@@ -16,6 +16,8 @@ test('scope mapping is the deterministic whitelist order', () => {
     'mcp:read', 'bridge:read', 'bridge:write', 'bridge:manage', 'vault:read', 'guard:read',
     'hub:read', 'hub:write', 'pass:read',
   ])
+  assert.deepEqual(scopesForTools(['maps']), ['mcp:read', 'maps:read'])
+  assert.deepEqual(scopesForTools(['maps', 'pass']), ['mcp:read', 'pass:read', 'maps:read'])
 })
 
 test('never requests deferred scopes', () => {

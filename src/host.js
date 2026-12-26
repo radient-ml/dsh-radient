@@ -25,6 +25,8 @@ import {
   REVOKE_URL, TOKEN_URL, TOOL_IDS, VOICE_LIMITS, VOICE_MODEL, VOICE_PROVIDER_ID, WRITE_TIMEOUT_MS,
   normalizeEnabledTools, normalizeConfig, scopesForTools,
 } from './constants.js'
+import { MAPS_GROUP_ID, callMapsMcpTool, callMapsRestTool, mapsToolDescriptors } from './maps.js'
+import { MAPS_GUIDE_SKILL } from './maps-guide.js'
 import { buildOverview, mapMe } from './account.js'
 import {
   buildAuthorizeUrl, callbackRedirectUri, createAttemptId, createPkcePair, createState,
@@ -113,6 +115,9 @@ export class RadientHost {
     this.mcpRegistration = null
     this.mcpLastError = null
     this.hubControl = null
+    this.skillsService = null
+    this.mapsSkillDispose = null
+    this.mapsSkillActive = false
     this.syncing = false
     this.syncChain = Promise.resolve()
     this.pollTimer = null
@@ -200,6 +205,7 @@ export class RadientHost {
     this.guardTurns.clear()
     if (this.authAttempt) this.cleanupAuthAttempt(this.authAttempt)
     this.disposeMcpRegistration()
+    this.disposeMapsSkill()
     try { await this.restoreVoiceSelectionIfOurs() } catch { /* best effort */ }
     try {
       if (this.global.voice.enabled) {
@@ -1001,6 +1007,7 @@ export class RadientHost {
     const toolScopes = scopesForTools(enabledTools)
     await this.writeGlobal(global => ({ ...global, enabledTools, toolScopes }))
     this.syncMcpRegistration()
+    this.syncMapsSkill()
     const state = await this.buildState()
     const changed = beforeScopes !== toolScopes.join(' ')
     state.needsAuthorization = enabledTools.length > 0 && (changed || state.tools.status !== 'connected')
@@ -1073,6 +1080,85 @@ export class RadientHost {
       const row = manager.list().find(item => item.name === MCP_SERVER_NAME)
       return row?.status?.state === 'connected'
     } catch { return false }
+  }
+
+  // --------------------------------------------------------------------- opt-in Maps group helpers
+
+  mapsEnabled() {
+    return Array.isArray(this.global.enabledTools) && this.global.enabledTools.includes(MAPS_GROUP_ID)
+  }
+
+  /**
+   * Register/dispose the built-in `radient-maps-guide` runtime skill with DSH's
+   * `ctx.skills` service so Maps voice/attribution/ToS guidance is loaded into the
+   * skill catalog only while the `maps` group is enabled.
+   */
+  bindMapsSkills(skillsService) {
+    this.skillsService = skillsService || null
+    this.syncMapsSkill()
+    return () => {
+      if (this.skillsService === skillsService) this.skillsService = null
+      this.disposeMapsSkill()
+    }
+  }
+
+  syncMapsSkill() {
+    if (this.disposed || !this.mapsEnabled() || !this.skillsService || typeof this.skillsService.register !== 'function') {
+      this.disposeMapsSkill()
+      return
+    }
+    if (this.mapsSkillActive) return
+    try {
+      this.mapsSkillDispose = this.skillsService.register(MAPS_GUIDE_SKILL)
+      this.mapsSkillActive = true
+    } catch {
+      this.mapsSkillDispose = null
+      this.mapsSkillActive = false
+    }
+  }
+
+  disposeMapsSkill() {
+    if (typeof this.mapsSkillDispose === 'function') {
+      try { this.mapsSkillDispose() } catch { /* best effort */ }
+    }
+    this.mapsSkillDispose = null
+    this.mapsSkillActive = false
+  }
+
+  mapsToolDescriptors() {
+    return mapsToolDescriptors()
+  }
+
+  /** Thin REST handlers (caller supplies `rad-` key or non-OAuth personal bearer token). */
+  callMapsRestTool(name, params, options = {}) {
+    return callMapsRestTool(name, params, { fetchImpl: this.fetchImpl, ...options })
+  }
+
+  /** Thin MCP `tools/call` (`/mcp` OAuth `maps:read` token or `MAPS_MCP_URL` `/v1/mcp/maps` `rad-` key). */
+  callMapsMcpTool(name, params, options = {}) {
+    return callMapsMcpTool(name, params, { fetchImpl: this.fetchImpl, ...options })
+  }
+
+  /**
+   * Run the existing Hosted MCP OAuth scope-elevation/re-consent flow for
+   * `maps:read` (never assumes a prior grant already carries `maps:read`).
+   * Ensures the `maps` group is enabled, re-registers `/mcp` with `maps:read`,
+   * and starts `mcpManager.startAuthorization` (optionally opening the browser).
+   */
+  async mapsReauthorize({ openExternal = false } = {}) {
+    if (openExternal !== undefined && typeof openExternal !== 'boolean') {
+      throw new SafeError(400, 'invalid_body', 'openExternal must be true or false.')
+    }
+    const enabledTools = this.mapsEnabled()
+      ? [...this.global.enabledTools]
+      : [...this.global.enabledTools, MAPS_GROUP_ID]
+    const configured = await this.toolsConfigure({ enabledTools })
+    const started = await this.toolsStart({ openExternal: openExternal === true })
+    return {
+      ...started,
+      mapsEnabled: this.mapsEnabled(),
+      needsAuthorization: configured.needsAuthorization === true || started.phase !== 'authorized',
+    }
   }
 
   // --------------------------------------------------------------------- Voice Lock

@@ -58,7 +58,7 @@ when the URL arrives. The waiting panel keeps the manual link as a fallback.
 
 **Radient tools** is a separate Hosted MCP OAuth grant, owned by DSH's MCP manager, for the single server named
 `radient` (`https://api.radienthq.com/mcp`). Choose tool groups (Team Bridge, Vault, Guard, Agent Hub, account
-usage); the plugin requests only the whitelisted scopes for those groups plus `mcp:read`, always as an explicit
+usage, and opt-in Radient Maps); the plugin requests only the whitelisted scopes for those groups plus `mcp:read`, always as an explicit
 scope string. It uses its own registered OAuth client, `dsh-radient-mcp` (display name **DeepSeek Harness**), and
 the DSH MCP callback path, so the consent page is the checked **Trusted by Radient** publisher state rather than
 a self-registered dynamic client. This requires the `dsh-radient-mcp` client from [agent-server PR #856](https://github.com/radient-ml/agent-server/pull/856) to be deployed. Connecting is never automatic on sign-in: the user sees the scopes and clicks
@@ -94,8 +94,14 @@ unaffected. **Disconnect** removes the local MCP grant; a server-side revocation
   step-by-step timing deletion and 31-day backup promises when `trace_detail` was not granted.
   `guard_not_available` (404) is shown as an unavailable state, not an error.
 - **Tools**: whitelisted MCP scopes (Team Bridge read/write/manage, Vault read, Guard read, Agent Hub read/write,
-  account usage read; never deletes/crossing/integrations/guard write), on-demand tool loading, live status from
-  DSH's MCP manager, authorization start/cancel, disconnect. Tool availability still depends on the organization's
+  account usage read; never deletes/crossing/integrations/guard write), plus the strictly **opt-in Radient Maps**
+  group (`maps:read` — off by default, `DEFAULT_ENABLED_TOOLS` stays `['bridge', 'hub']`). Enabling Maps requires
+  OAuth scope re-consent through the existing `tools/start` flow and exposes the 7 `maps_*` tools on `/mcp`
+  (`mcp__radient__maps_*`), with `tts_safe: false` voice guidance, Google Maps attribution/rank-order/`place_id`
+  rules, verbatim WALK beta warning, and a `radient-maps-guide` skill loaded only while `maps` is enabled. See
+  [docs/maps-tools.md](docs/maps-tools.md) for tool schemas, unit costs, bearer-only handlers (`callMapsRestTool`,
+  `callMapsMcpTool` with `/v1/mcp/maps` for `rad-` keys), error/re-consent semantics, and `§3.2.2(a)(ii)` downstream
+  terms flow-down (`https://radienthq.com/terms`). Tool availability still depends on the organization's
   MCP policy and the user's role.
 - **Agent Hub**: browse/search agents, skills and teams in the public Hub and in organizations the signed-in user
   belongs to (server-enforced plan/role 403s are surfaced as stable codes). Installed **skills** are copied to

@@ -1209,6 +1209,10 @@
     "role": "Hosted MCP tools & scopes",
     "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
   },
+  "tools.scope.maps.read": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact. Google Maps brand is never localized; paid-per-call scope note must stay explicit."
+  },
   "tools.scope.mcp.read": {
     "role": "Hosted MCP tools & scopes",
     "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
@@ -1359,6 +1363,14 @@
   "tools.tool.hub.name": {
     "role": "Hosted MCP tools & scopes",
     "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.maps.desc": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact. Google Maps brand is never localized; paid-per-call scope note must stay explicit."
+  },
+  "tools.tool.maps.name": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact. Google Maps brand is never localized; paid-per-call scope note must stay explicit."
   },
   "tools.tool.pass.desc": {
     "role": "Hosted MCP tools & scopes",

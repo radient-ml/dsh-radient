@@ -43,8 +43,12 @@ export async function apply(ctx, config) {
         host.hubControl = control
         return createHubSkillProvider(host)
       })
+      // Opt-in Maps guidance skill is present in the runtime skill catalog only
+      // while the user has enabled the `maps` tool group.
+      const unbindMapsSkills = host.bindMapsSkills(subctx.skills)
       return () => {
         host.hubControl = null
+        try { unbindMapsSkills() } catch { /* best effort */ }
         return dispose()
       }
     })

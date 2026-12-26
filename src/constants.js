@@ -40,6 +40,8 @@ export const AUTHORIZE_URL = envUrl('RADIENT_DSH_AUTHORIZE_URL', `${CONSOLE_ORIG
 export const TOKEN_URL = envUrl('RADIENT_DSH_TOKEN_URL', `${API_ORIGIN}/v1/auth/oauth/token`)
 export const REVOKE_URL = envUrl('RADIENT_DSH_REVOKE_URL', `${API_ORIGIN}/v1/auth/revoke`)
 export const MCP_URL = `${API_ORIGIN}/mcp`
+/** Maps-only MCP endpoint for static API-key (`rad-`) or non-OAuth bearer clients (never `?key=`). */
+export const MAPS_MCP_URL = `${API_ORIGIN}/v1/mcp/maps`
 
 /**
  * Account-login OAuth client. The manager's implementation contract fixes this to the
@@ -77,6 +79,8 @@ export const VOICE_LANGUAGES = [
  * base first, then this table's order, each group's scopes in listed order, deduplicated.
  * Never requested in v1: bridge:delete, bridge:crossing, integrations:*, guard:write,
  * tunnels:read, notifications:manage, guard:mcp (vault:write does not exist).
+ * `maps:read` (in the opt-in `maps` group) is never in DEFAULT_ENABLED_TOOLS: enabling
+ * it spends funded credits per Google Maps call and requires explicit OAuth re-consent.
  */
 export const TOOL_GROUPS = [
   { id: 'bridge', scopes: ['bridge:read', 'bridge:write', 'bridge:manage'] },
@@ -84,6 +88,7 @@ export const TOOL_GROUPS = [
   { id: 'guard', scopes: ['guard:read'] },
   { id: 'hub', scopes: ['hub:read', 'hub:write'] },
   { id: 'pass', scopes: ['pass:read'] },
+  { id: 'maps', scopes: ['maps:read'] },
 ]
 export const TOOL_IDS = TOOL_GROUPS.map(group => group.id)
 export const DEFAULT_ENABLED_TOOLS = ['bridge', 'hub']
