@@ -85,16 +85,26 @@ export function wavAudioSeconds(bytes) {
  * plugin-owned TTS output seam here to intercept. Any TTS caller or wrapper holding
  * a Maps tool result MUST consult this gate (and tool descriptors/results carry
  * `tts_safe: false` + `voice_hint`) before passing text to a speech adapter:
- *  - refuses exact `maps_*` tool names (never a broad prefix or free-text regex);
- *  - refuses structured results carrying `tts_safe === false` (MCP
- *    `structuredContent` or JSON envelope), a provenance flag, not content regex.
+ *  - refuses exact `maps_*` tool names and exact DSH public names
+ *    `mcp__radient__maps_*` for those same 7 names (never a broad prefix or
+ *    free-text regex; other `mcp__radient__*` tools are unaffected);
+ *  - refuses structured results carrying `tts_safe === false` at the top level,
+ *    in `structuredContent`, or in DSH's `value.structuredContent` envelope.
  */
+const DSH_RADIENT_PREFIX = 'mcp__radient__'
+
 export function isSpeechAllowedForToolResult(toolName, result) {
-  if (isMapsToolName(toolName)) return false
+  if (typeof toolName === 'string') {
+    if (isMapsToolName(toolName)) return false
+    if (toolName.startsWith(DSH_RADIENT_PREFIX) && isMapsToolName(toolName.slice(DSH_RADIENT_PREFIX.length))) return false
+  }
   if (result && typeof result === 'object' && !Array.isArray(result)) {
     if (result.tts_safe === false) return false
     if (result.structuredContent && typeof result.structuredContent === 'object'
       && result.structuredContent.tts_safe === false) return false
+    if (result.value && typeof result.value === 'object' && result.value.structuredContent
+      && typeof result.value.structuredContent === 'object'
+      && result.value.structuredContent.tts_safe === false) return false
   }
   return true
 }

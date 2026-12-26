@@ -3,8 +3,13 @@
  * Derived from the pinned cross-client toolkit deliverable (openai-maps-function-tools.json)
  * and aligned with Addendum P2 param pins: `nearby.rank`, `geocode.kind`
  * (`"address"|"location"`), and `staticmap.size`/`route` object overlay.
- * Every schema is closed (`additionalProperties: false` at top level) so unknown fields
- * (including any attempt to pass an API `key`) are rejected before a network call.
+ * Published parameter contracts shared with LLM function-calling tool lists and
+ * the server. `additionalProperties: false` describes the closed contract
+ * enforced by schema-validating consumers (DSH tool validation and the
+ * `agent-server` Maps wrapper). The thin client helpers in `maps.js` do not run
+ * JSON-Schema validation locally: they enforce an exact tool-name allowlist, a
+ * 32 KiB request byte cap, HTTPS/loopback origin policy, per-op timeouts and
+ * bounded responses, and rely on `agent-server` for parameter validation.
  */
 
 export const MAPS_PARAMETER_SCHEMAS = Object.freeze({

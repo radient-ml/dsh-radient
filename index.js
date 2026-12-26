@@ -33,6 +33,12 @@ export async function apply(ctx, config) {
     })
   })
 
+  // DSH native `/mcp` tools bypass `dsh-radient`'s own handlers, so enforce local
+  // `maps` opt-out in DSH's shared pre-dispatch guard pipeline (`ctx.tools.guard`).
+  ctx.inject(['tools'], (subctx) => {
+    subctx.effect(() => host.bindMapsToolGuard(subctx.tools))
+  })
+
   ctx.inject(['speechToText'], (subctx) => {
     subctx.effect(() => subctx.speechToText.register(host.createSpeechProvider()))
   })

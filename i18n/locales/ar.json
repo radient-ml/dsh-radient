@@ -351,7 +351,7 @@
   "tools.tool.guard.name": "Guard",
   "tools.tool.hub.desc": "اسمح لوكيلك بالبحث عن الوكلاء والمهارات والفرق وسحبها ونشرها.",
   "tools.tool.hub.name": "Agent Hub",
-  "tools.tool.maps.desc": "اسمح لوكيلك بالبحث عن الأماكن والمسارات والخرائط على Google Maps. يتم تحصيل الرسوم لكل استدعاء؛ تُعرض على الشاشة فقط ولا تُقرأ بصوت عالٍ.",
+  "tools.tool.maps.desc": "اسمح لوكيلك بالبحث عن الأماكن والمسارات والخرائط على Google Maps. تُخصم رسوم كل استدعاء من رصيدك في Radient بأسعار Google. تُعرض النتائج على الشاشة وتوضع علامة عليها لعدم قراءتها بصوت عالٍ.",
   "tools.tool.maps.name": "Radient Maps",
   "tools.tool.pass.desc": "اسمح لوكيلك بقراءة استخدامك في Radient والنماذج المتاحة.",
   "tools.tool.pass.name": "استخدام الحساب",
@@ -651,5 +651,12 @@
   "guard.announce.shared": "تم تسجيل تفويض Guard: {org}.",
   "guard.announce.sharingOn": "المشاركة مفعّلة لأدوار DeepSeek Harness الجديدة.",
   "guard.announce.sharingOff": "المشاركة متوقفة عن أدوار DeepSeek Harness الجديدة.",
-  "guard.announce.stopped": "توقفت مشاركة Guard. لا يتم مشاركة أي شيء من هذا الجهاز."
+  "guard.announce.stopped": "توقفت مشاركة Guard. لا يتم مشاركة أي شيء من هذا الجهاز.",
+  "tools.saveAndAuthorize": "حفظ ومنح الإذن",
+  "tools.scopeChangeWarning": "يتطلب تغيير مجموعات الأدوات إعادة منح إذن OAuth في Radient (بما في ذلك Google Maps عند تحديد Maps) ويعيد اتصال Team Bridge وAgent Hub باختصار إلى جانب Maps. يمكنك استعادة الأذونات السابقة لإعادة اختيارك السابق دون مطالبة المتصفح.",
+  "tools.revertPermissions": "استعادة الأذونات السابقة",
+  "tools.revertedPermissions": "تمت استعادة أذونات الأدوات السابقة.",
+  "tools.status.mapsGrantMismatch": "عدم تطابق في إذن Maps",
+  "tools.status.mapsGrantMismatchBody": "لا تزال أدوات Google Maps موجودة في منح إذن Radient لديك بينما Maps متوقف. وهي محظورة في DeepSeek Harness؛ افصل أدوات Radient لمسح الإذن المحفوظ فورًا، أو أعد منح الإذن بدون Maps.",
+  "tools.reason.mapsGrantMismatch": "أدوات Maps محظورة حتى تقطع الاتصال أو تعيد منح الإذن."
 }

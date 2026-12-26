@@ -340,7 +340,7 @@
   "tools.tool.guard.name": "Guard",
   "tools.tool.hub.desc": "Позволить вашему агенту искать, скачивать и публиковать агентов, навыки и команды",
   "tools.tool.hub.name": "Agent Hub",
-  "tools.tool.maps.desc": "Позволить агенту искать места, маршруты и карты в Google Maps. Оплата за каждый вызов; результаты показываются на экране, не озвучиваются",
+  "tools.tool.maps.desc": "Позволить агенту искать места, маршруты и карты в Google Maps. Оплата за каждый вызов списывается с вашего кредитного баланса Radient по тарифам Google. Результаты показываются на экране и помечены как не подлежащие озвучиванию.",
   "tools.tool.maps.name": "Radient Maps",
   "tools.tool.pass.desc": "Позволить вашему агенту просматривать данные об использовании Radient и доступные модели",
   "tools.tool.pass.name": "Использование аккаунта",
@@ -631,5 +631,12 @@
   "guard.announce.shared": "Согласие для Guard сохранено ({org}).",
   "guard.announce.sharingOn": "Передача данных Guard включена для новых ходов DeepSeek Harness.",
   "guard.announce.sharingOff": "Передача данных Guard выключена для новых ходов DeepSeek Harness.",
-  "guard.announce.stopped": "Передача данных Guard остановлена. С этого компьютера ничего не передаётся."
+  "guard.announce.stopped": "Передача данных Guard остановлена. С этого компьютера ничего не передаётся.",
+  "tools.saveAndAuthorize": "Сохранить и авторизовать",
+  "tools.scopeChangeWarning": "Изменение групп инструментов требует повторной OAuth-авторизации в Radient (включая Google Maps, если выбран Maps) и кратковременно переподключает Team Bridge и Agent Hub вместе с Maps. Вы можете вернуть прежние разрешения, чтобы восстановить предыдущий выбор без запроса в браузере.",
+  "tools.revertPermissions": "Вернуть разрешения",
+  "tools.revertedPermissions": "Предыдущие разрешения инструментов восстановлены.",
+  "tools.status.mapsGrantMismatch": "Несовпадение разрешения Maps",
+  "tools.status.mapsGrantMismatchBody": "Инструменты Google Maps всё ещё присутствуют в вашей авторизации Radient, хотя Maps выключен. Они заблокированы в DeepSeek Harness; отключите инструменты Radient, чтобы немедленно удалить сохранённую авторизацию, или повторите авторизацию без Maps.",
+  "tools.reason.mapsGrantMismatch": "Инструменты Maps заблокированы до отключения или повторной авторизации."
 }

@@ -327,7 +327,7 @@
   "tools.tool.guard.name": "Guard",
   "tools.tool.hub.desc": "Permite a tu agente buscar, hacer pull y publicar agentes, habilidades y equipos.",
   "tools.tool.hub.name": "Agent Hub",
-  "tools.tool.maps.desc": "Permite a tu agente buscar lugares, rutas y mapas en Google Maps. Se cobra por llamada; se muestra en pantalla, nunca se lee en voz alta.",
+  "tools.tool.maps.desc": "Permite a tu agente buscar lugares, rutas y mapas en Google Maps. Se cobra por llamada de tu saldo de crédito de Radient a las tarifas de Google. Los resultados se muestran en pantalla y están marcados para no leerse en voz alta.",
   "tools.tool.maps.name": "Radient Maps",
   "tools.tool.pass.desc": "Permite a tu agente leer tu uso de Radient y los modelos disponibles.",
   "tools.tool.pass.name": "Uso de la cuenta",
@@ -621,5 +621,12 @@
   "guard.announce.shared": "Consentimiento de Guard registrado para {org}.",
   "guard.announce.sharingOn": "Compartir está activado para los turnos nuevos de DeepSeek Harness.",
   "guard.announce.sharingOff": "Compartir está desactivado para los turnos nuevos de DeepSeek Harness.",
-  "guard.announce.stopped": "Se detuvo el envío de Guard. No se está compartiendo nada desde esta computadora."
+  "guard.announce.stopped": "Se detuvo el envío de Guard. No se está compartiendo nada desde esta computadora.",
+  "tools.saveAndAuthorize": "Guardar y autorizar",
+  "tools.scopeChangeWarning": "Cambiar los grupos de herramientas requiere volver a autorizar OAuth de Radient (incluido Google Maps si Maps está seleccionado) y reconecta brevemente Team Bridge y Agent Hub además de Maps. Puedes revertir los permisos para restaurar tu selección anterior sin aviso del navegador.",
+  "tools.revertPermissions": "Revertir permisos",
+  "tools.revertedPermissions": "Permisos de herramientas anteriores restaurados.",
+  "tools.status.mapsGrantMismatch": "Discordancia de permisos de Maps",
+  "tools.status.mapsGrantMismatchBody": "Las herramientas de Google Maps siguen en tu autorización de Radient mientras Maps está desactivado. Están bloqueadas en DeepSeek Harness; desconecta las herramientas de Radient para borrar la autorización guardada de inmediato o vuelve a autorizar sin Maps.",
+  "tools.reason.mapsGrantMismatch": "Las herramientas de Maps están bloqueadas hasta que desconectes o vuelvas a autorizar."
 }

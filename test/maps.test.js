@@ -148,16 +148,44 @@ test('mapsReauthorize enables maps when off and starts existing OAuth re-consent
   }
 })
 
+// Mirrors real dsh-skill SkillRegistry: register() defaults provider/invocation
+// and validateDefinition (run in get()) requires string source/name/description/content.
+export function createValidatingSkillsStub(live = new Map()) {
+  return {
+    live,
+    register(skill) {
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skill?.name || '')) throw new Error(`invalid skill name "${skill?.name}"`)
+      if (typeof skill.description !== 'string' || skill.description.length === 0) throw new Error('skill requires a description')
+      if (live.has(skill.name)) throw new Error(`duplicate skill ${skill.name}`)
+      const definition = {
+        ...skill,
+        invocation: skill.invocation ?? { modelInvocable: true, userInvocable: true },
+        provider: skill.provider ?? 'runtime',
+      }
+      live.set(skill.name, definition)
+      return () => { live.delete(skill.name) }
+    },
+    async get(name) {
+      const skill = live.get(name)
+      if (!skill) return undefined
+      if (typeof skill.name !== 'string') throw new Error('loaded skill name must be a string')
+      if (typeof skill.description !== 'string' || skill.description.length === 0) throw new Error('loaded skill description must be a non-empty string')
+      if (typeof skill.source !== 'string') throw new Error(`loaded skill "${name}" source must be a string`)
+      if (typeof skill.provider !== 'string') throw new Error(`loaded skill "${name}" provider must be a string`)
+      if (typeof skill.content !== 'string') throw new Error(`loaded skill "${name}" content must be a string`)
+      if (!skill.invocation || typeof skill.invocation.modelInvocable !== 'boolean' || typeof skill.invocation.userInvocable !== 'boolean') {
+        throw new Error(`loaded skill "${name}" invocation must carry boolean flags`)
+      }
+      return skill
+    },
+  }
+}
+
 test('radient-maps-guide skill is registered only while maps group is enabled and cleaned up on dispose', async () => {
   const manager = createFakeMcpManager()
   const created = await createHost({ mcpManager: manager, fetchImpl: voiceProfilesMock(async () => { throw new Error('net') }) })
   const live = new Map()
-  const skillsStub = {
-    register(skill) {
-      live.set(skill.name, skill)
-      return () => { live.delete(skill.name) }
-    },
-  }
+  const skillsStub = createValidatingSkillsStub(live)
   try {
     const { host } = created
     const unbind = host.bindMapsSkills(skillsStub)
@@ -165,13 +193,25 @@ test('radient-maps-guide skill is registered only while maps group is enabled an
     await host.toolsConfigure({ enabledTools: ['bridge', 'maps'] })
     assert.equal(live.size, 1)
     assert.equal(live.get(MAPS_SKILL_NAME).name, MAPS_SKILL_NAME)
+    assert.equal(MAPS_GUIDE_SKILL.source, 'runtime')
+    const loaded = await skillsStub.get(MAPS_SKILL_NAME)
+    assert.ok(loaded)
+    assert.equal(loaded.source, 'runtime')
+    assert.ok(loaded.content.includes(WALK_BETA_WARNING))
+    // Negative control: stub get() rejects a definition missing string source.
+    const savedSource = live.get(MAPS_SKILL_NAME).source
+    delete live.get(MAPS_SKILL_NAME).source
+    await assert.rejects(skillsStub.get(MAPS_SKILL_NAME), /source must be a string/)
+    live.get(MAPS_SKILL_NAME).source = savedSource
     // Re-configuring while enabled stays single-registration (no duplicate warning).
     await host.toolsConfigure({ enabledTools: ['maps'] })
     assert.equal(live.size, 1)
     await host.toolsConfigure({ enabledTools: ['bridge'] })
     assert.equal(live.size, 0)
+    assert.equal(await skillsStub.get(MAPS_SKILL_NAME), undefined)
     await host.toolsConfigure({ enabledTools: ['maps'] })
     assert.equal(live.size, 1)
+    assert.ok(await skillsStub.get(MAPS_SKILL_NAME))
     unbind()
     assert.equal(live.size, 0)
   } finally {
@@ -584,12 +624,10 @@ test('index.apply binds maps-guide runtime skill lifecycle through ctx.skills.re
   const cleanups = []
   const routes = new Map()
   const runtimeSkills = new Map()
+  const skillsBase = createValidatingSkillsStub(runtimeSkills)
   const skills = {
+    ...skillsBase,
     registerProvider() { return () => {} },
-    register(skill) {
-      runtimeSkills.set(skill.name, skill)
-      return () => { runtimeSkills.delete(skill.name) }
-    },
   }
   const services = {
     credentials: createCredentials(),
@@ -626,6 +664,9 @@ test('index.apply binds maps-guide runtime skill lifecycle through ctx.skills.re
     assert.equal(onRes.value.needsAuthorization, true)
     assert.equal(runtimeSkills.has(MAPS_SKILL_NAME), true)
     assert.equal(runtimeSkills.get(MAPS_SKILL_NAME).content.includes(WALK_BETA_WARNING), true)
+    const skillLoaded = await skills.get(MAPS_SKILL_NAME)
+    assert.ok(skillLoaded)
+    assert.equal(skillLoaded.source, 'runtime')
 
     const offRes = await post({ enabledTools: ['bridge', 'hub'] })
     assert.equal(offRes.ok, true)

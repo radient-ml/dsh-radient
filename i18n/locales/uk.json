@@ -303,7 +303,7 @@
   "tools.tool.guard.name": "Guard",
   "tools.tool.hub.desc": "Дозволити агенту шукати, отримувати та публікувати агентів, навички та команди.",
   "tools.tool.hub.name": "Agent Hub",
-  "tools.tool.maps.desc": "Дозволити агенту знаходити місця, маршрути й карти в Google Maps. Оплата за кожен виклик; показуються на екрані, не озвучуються.",
+  "tools.tool.maps.desc": "Дозволити агенту знаходити місця, маршрути й карти в Google Maps. Плата за кожен виклик стягується з вашого кредитного балансу Radient за тарифами Google. Результати показуються на екрані та позначені як такі, що не озвучуються.",
   "tools.tool.maps.name": "Radient Maps",
   "tools.tool.pass.desc": "Дозволити агенту читати дані про використання Radient та доступні моделі.",
   "tools.tool.pass.name": "Використання облікового запису",
@@ -631,5 +631,12 @@
   "voice.profiles.count.one": "{n} голосовий профіль",
   "voice.profiles.count.few": "{n} голосові профілі",
   "voice.profiles.count.many": "{n} голосових профілів",
-  "voice.profiles.count.other": "{n} голосового профілю"
+  "voice.profiles.count.other": "{n} голосового профілю",
+  "tools.saveAndAuthorize": "Зберегти й авторизувати",
+  "tools.scopeChangeWarning": "Зміна груп інструментів потребує повторної OAuth-авторизації в Radient (включно з Google Maps, якщо вибрано Maps) і короткочасно перепідключає Team Bridge та Agent Hub разом із Maps. Ви можете повернути попередні дозволи, щоб відновити попередній вибір без запиту в браузері.",
+  "tools.revertPermissions": "Повернути попередні дозволи",
+  "tools.revertedPermissions": "Попередні дозволи інструментів відновлено.",
+  "tools.status.mapsGrantMismatch": "Розбіжність дозволу Maps",
+  "tools.status.mapsGrantMismatchBody": "Інструменти Google Maps усе ще присутні у вашій авторизації Radient, хоча Maps вимкнено. Їх заблоковано в DeepSeek Harness; відключіть інструменти Radient, щоб негайно видалити збережену авторизацію, або авторизуйтеся знову без Maps.",
+  "tools.reason.mapsGrantMismatch": "Інструменти Maps заблоковано до відключення або повторної авторизації."
 }

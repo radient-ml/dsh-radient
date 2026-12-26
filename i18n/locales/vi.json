@@ -311,7 +311,7 @@
   "tools.tool.guard.name": "Guard",
   "tools.tool.hub.desc": "Cho phép tác nhân của bạn tìm kiếm, pull và xuất bản tác nhân, kỹ năng và nhóm.",
   "tools.tool.hub.name": "Agent Hub",
-  "tools.tool.maps.desc": "Cho phép tác nhân của bạn tìm địa điểm, tuyến đường và bản đồ trên Google Maps. Tính phí mỗi lượt gọi; chỉ hiển thị trên màn hình, không đọc to.",
+  "tools.tool.maps.desc": "Cho phép tác nhân của bạn tìm địa điểm, tuyến đường và bản đồ trên Google Maps. Tính phí mỗi lượt gọi từ số dư tín dụng Radient của bạn theo giá của Google. Kết quả hiển thị trên màn hình và được đánh dấu không đọc to.",
   "tools.tool.maps.name": "Radient Maps",
   "tools.tool.pass.desc": "Cho phép tác nhân của bạn đọc lượng sử dụng và các mô hình khả dụng trên tài khoản Radient của bạn.",
   "tools.tool.pass.name": "Lượng sử dụng tài khoản",
@@ -601,5 +601,12 @@
   "guard.announce.shared": "Đã ghi nhận sự đồng ý với Guard cho {org}.",
   "guard.announce.sharingOn": "Đang bật chia sẻ cho các lượt mới trong DeepSeek Harness.",
   "guard.announce.sharingOff": "Đang tắt chia sẻ cho các lượt mới trong DeepSeek Harness.",
-  "guard.announce.stopped": "Đã ngừng chia sẻ Guard. Không có gì từ máy tính này đang được chia sẻ."
+  "guard.announce.stopped": "Đã ngừng chia sẻ Guard. Không có gì từ máy tính này đang được chia sẻ.",
+  "tools.saveAndAuthorize": "Lưu và cấp quyền",
+  "tools.scopeChangeWarning": "Thay đổi nhóm công cụ yêu cầu cấp quyền lại OAuth của Radient (bao gồm Google Maps khi chọn Maps) và kết nối lại trong giây lát Team Bridge và Agent Hub cùng với Maps. Bạn có thể hoàn tác quyền để khôi phục lựa chọn trước đó mà không cần hộp thoại trình duyệt.",
+  "tools.revertPermissions": "Hoàn tác quyền",
+  "tools.revertedPermissions": "Đã khôi phục quyền công cụ trước đó.",
+  "tools.status.mapsGrantMismatch": "Quyền Maps không khớp",
+  "tools.status.mapsGrantMismatchBody": "Các công cụ Google Maps vẫn còn trong quyền cấp của Radient khi Maps đang tắt. Chúng bị chặn trong DeepSeek Harness; hãy ngắt kết nối công cụ Radient để xóa ngay quyền đã lưu hoặc cấp quyền lại mà không chọn Maps.",
+  "tools.reason.mapsGrantMismatch": "Các công cụ Maps bị chặn cho đến khi ngắt kết nối hoặc cấp quyền lại."
 }
