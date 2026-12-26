@@ -3,6 +3,7 @@
  * No DSH package imports; the host supplies the network/credential behavior.
  */
 import { VOICE_LANGUAGES, VOICE_PROVIDER_ID, VOICE_PROVIDER_NAME } from './constants.js'
+import { isMapsToolName } from './maps-core.js'
 
 export const VOICE_OUTCOMES = ['matched', 'no_target_speech', 'insufficient_audio']
 
@@ -73,6 +74,39 @@ export function wavAudioSeconds(bytes) {
     }
   }
   return Math.max(0, (length - 44) / 32000)
+}
+
+/**
+ * Deterministic speech-output guard metadata check (Phase 1 `tts_safe: false`).
+ *
+ * Why metadata/exact-name matching rather than regexes on text: free-text
+ * heuristics cannot reliably tell whether a sentence quoted Maps content, and
+ * `dsh-radient` registers ONLY a speech-to-text (input) provider — DSH 0.3 has no
+ * plugin-owned TTS output seam here to intercept. Any TTS caller or wrapper holding
+ * a Maps tool result MUST consult this gate (and tool descriptors/results carry
+ * `tts_safe: false` + `voice_hint`) before passing text to a speech adapter:
+ *  - refuses exact `maps_*` tool names and exact DSH public names
+ *    `mcp__radient__maps_*` for those same 7 names (never a broad prefix or
+ *    free-text regex; other `mcp__radient__*` tools are unaffected);
+ *  - refuses structured results carrying `tts_safe === false` at the top level,
+ *    in `structuredContent`, or in DSH's `value.structuredContent` envelope.
+ */
+const DSH_RADIENT_PREFIX = 'mcp__radient__'
+
+export function isSpeechAllowedForToolResult(toolName, result) {
+  if (typeof toolName === 'string') {
+    if (isMapsToolName(toolName)) return false
+    if (toolName.startsWith(DSH_RADIENT_PREFIX) && isMapsToolName(toolName.slice(DSH_RADIENT_PREFIX.length))) return false
+  }
+  if (result && typeof result === 'object' && !Array.isArray(result)) {
+    if (result.tts_safe === false) return false
+    if (result.structuredContent && typeof result.structuredContent === 'object'
+      && result.structuredContent.tts_safe === false) return false
+    if (result.value && typeof result.value === 'object' && result.value.structuredContent
+      && typeof result.value.structuredContent === 'object'
+      && result.value.structuredContent.tts_safe === false) return false
+  }
+  return true
 }
 
 export function createVoiceProvider(host) {

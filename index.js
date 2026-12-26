@@ -33,6 +33,12 @@ export async function apply(ctx, config) {
     })
   })
 
+  // DSH native `/mcp` tools bypass `dsh-radient`'s own handlers, so enforce local
+  // `maps` opt-out in DSH's shared pre-dispatch guard pipeline (`ctx.tools.guard`).
+  ctx.inject(['tools'], (subctx) => {
+    subctx.effect(() => host.bindMapsToolGuard(subctx.tools))
+  })
+
   ctx.inject(['speechToText'], (subctx) => {
     subctx.effect(() => subctx.speechToText.register(host.createSpeechProvider()))
   })
@@ -43,8 +49,12 @@ export async function apply(ctx, config) {
         host.hubControl = control
         return createHubSkillProvider(host)
       })
+      // Opt-in Maps guidance skill is present in the runtime skill catalog only
+      // while the user has enabled the `maps` tool group.
+      const unbindMapsSkills = host.bindMapsSkills(subctx.skills)
       return () => {
         host.hubControl = null
+        try { unbindMapsSkills() } catch { /* best effort */ }
         return dispose()
       }
     })

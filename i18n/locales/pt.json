@@ -267,6 +267,7 @@
   "tools.scope.guard.read": "Ler insights do Guard",
   "tools.scope.hub.read": "Buscar no Agent Hub",
   "tools.scope.hub.write": "Publicar no Agent Hub",
+  "tools.scope.maps.read": "Buscar lugares e rotas no Google Maps (cobrado por chamada)",
   "tools.scope.mcp.read": "Ver quais ferramentas Radient sua conta pode usar",
   "tools.scope.pass.read": "Ler seu uso e modelos do Radient",
   "tools.scope.unknown": "Permissão do Radient",
@@ -302,6 +303,8 @@
   "tools.tool.guard.name": "Guard",
   "tools.tool.hub.desc": "Permita que seu agente busque, baixe e publique agentes, habilidades e equipes.",
   "tools.tool.hub.name": "Agent Hub",
+  "tools.tool.maps.desc": "Permita que seu agente encontre lugares, rotas e mapas no Google Maps. Cobrado por chamada do seu saldo de créditos da Radient às taxas do Google. Os resultados são exibidos na tela e marcados para não serem lidos em voz alta.",
+  "tools.tool.maps.name": "Radient Maps",
   "tools.tool.pass.desc": "Permita que seu agente leia seu uso do Radient e os modelos disponíveis.",
   "tools.tool.pass.name": "Uso da conta",
   "tools.tool.vault.desc": "Veja as credenciais da equipe e abra em Radient Console. Os valores secretos nunca entram na conversa.",
@@ -618,5 +621,12 @@
   "tools.status.connectedCount.other": "Seu agente pode usar {n} ferramentas Radient.",
   "voice.profiles.count.one": "{n} perfil de voz",
   "voice.profiles.count.many": "{n} perfis de voz",
-  "voice.profiles.count.other": "{n} perfis de voz"
+  "voice.profiles.count.other": "{n} perfis de voz",
+  "tools.saveAndAuthorize": "Salvar e autorizar",
+  "tools.scopeChangeWarning": "Alterar os grupos de ferramentas exige nova autorização OAuth do Radient (incluindo Google Maps quando Maps estiver selecionado) e reconecta brevemente Team Bridge e Agent Hub além do Maps. Você pode reverter permissões para restaurar a seleção anterior sem aviso do navegador.",
+  "tools.revertPermissions": "Reverter permissões",
+  "tools.revertedPermissions": "Permissões anteriores das ferramentas restauradas.",
+  "tools.status.mapsGrantMismatch": "Divergência de permissão do Maps",
+  "tools.status.mapsGrantMismatchBody": "As ferramentas do Google Maps ainda estão na sua autorização do Radient enquanto o Maps está desativado. Elas estão bloqueadas no DeepSeek Harness; desconecte as ferramentas do Radient para limpar a autorização salva imediatamente ou autorize novamente sem Maps.",
+  "tools.reason.mapsGrantMismatch": "As ferramentas do Maps ficam bloqueadas até desconectar ou autorizar novamente."
 }

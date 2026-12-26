@@ -281,6 +281,7 @@
   "tools.scope.guard.read": "Guard کے تجزیات پڑھیں",
   "tools.scope.hub.read": "Agent Hub پر تلاش کریں",
   "tools.scope.hub.write": "Agent Hub پر شائع کریں",
+  "tools.scope.maps.read": "Google Maps پر مقامات اور راستے تلاش کریں (فی کال چارج)",
   "tools.scope.mcp.read": "یہ دیکھیں کہ آپ کا اکاؤنٹ کن Radient ٹولز استعمال کر سکتا ہے",
   "tools.scope.pass.read": "آپ کا Radient استعمال اور ماڈلز پڑھیں",
   "tools.scope.unknown": "Radient کی اجازت",
@@ -318,6 +319,8 @@
   "tools.tool.guard.name": "Guard",
   "tools.tool.hub.desc": "اپنے ایجنٹ کو ایجنٹس، مہارتیں اور ٹیمیں تلاش کرنے، حاصل کرنے اور شائع کرنے دیں۔",
   "tools.tool.hub.name": "Agent Hub",
+  "tools.tool.maps.desc": "اپنے ایجنٹ کو Google Maps پر مقامات، راستے اور نقشے تلاش کرنے دیں۔ آپ کے Radient کریڈٹ بیلنس سے فی کال Google کی شرحوں پر چارج کیا جاتا ہے۔ نتائج اسکرین پر دکھائے جاتے ہیں اور آواز میں نہ پڑھنے کے لیے نشان زد کیے جاتے ہیں۔",
+  "tools.tool.maps.name": "Radient Maps",
   "tools.tool.pass.desc": "اپنے ایجنٹ کو آپ کا Radient استعمال اور دستیاب ماڈلز پڑھنے دیں۔",
   "tools.tool.pass.name": "اکاؤنٹ کا استعمال",
   "tools.tool.vault.desc": "ٹیم کی اسنادیں دیکھیں اور انہیں Radient Console میں کھولیں۔ خفیہ قدریں کبھی بھی گفتگو میں داخل نہیں ہوتیں۔",
@@ -608,5 +611,12 @@
   "guard.announce.shared": "{org} کے لیے Guard کی رضامندی ریکارڈ کر لی گئی۔",
   "guard.announce.sharingOn": "DeepSeek Harness کے نئے ٹرنز کے لیے شیئرنگ آن ہے۔",
   "guard.announce.sharingOff": "DeepSeek Harness کے نئے ٹرنز کے لیے شیئرنگ بند ہے۔",
-  "guard.announce.stopped": "Guard شیئرنگ بند ہو گئی۔ اس کمپیوٹر سے کچھ بھی شیئر نہیں کیا جا رہا۔"
+  "guard.announce.stopped": "Guard شیئرنگ بند ہو گئی۔ اس کمپیوٹر سے کچھ بھی شیئر نہیں کیا جا رہا۔",
+  "tools.saveAndAuthorize": "محفوظ کریں اور اجازت دیں",
+  "tools.scopeChangeWarning": "ٹول گروپ کی اجازتیں بدلنے کے لیے Radient OAuth کی دوبارہ اجازت درکار ہے (Maps منتخب ہونے پر Google Maps سمیت) اور اس سے Team Bridge اور Agent Hub کے ساتھ Maps بھی مختصر وقت کے لیے دوبارہ منسلک ہوتے ہیں۔ براؤزر کے پیغام کے بغیر پچھلی اجازتیں بحال کرنے کے لیے اجازتیں واپس کریں دبائیں۔",
+  "tools.revertPermissions": "اجازتیں واپس کریں",
+  "tools.revertedPermissions": "پچھلی ٹول اجازتیں بحال کر دی گئیں۔",
+  "tools.status.mapsGrantMismatch": "Maps اجازت میں عدم مطابقت",
+  "tools.status.mapsGrantMismatchBody": "Maps بند ہونے کے باوجود آپ کے Radient گرانٹ میں Google Maps ٹولز ابھی بھی موجود ہیں۔ وہ DeepSeek Harness میں بلاک ہیں؛ محفوظ گرانٹ فوراً صاف کرنے کے لیے Radient ٹولز منقطع کریں یا Maps کے بغیر دوبارہ اجازت دیں۔",
+  "tools.reason.mapsGrantMismatch": "منقطع ہونے یا دوبارہ اجازت دینے تک Maps ٹولز بلاک رہیں گے۔"
 }

@@ -288,6 +288,7 @@
   "tools.scope.guard.read": "Lire les analyses Guard",
   "tools.scope.hub.read": "Rechercher dans Agent Hub",
   "tools.scope.hub.write": "Publier sur Agent Hub",
+  "tools.scope.maps.read": "Rechercher des lieux et des itinéraires sur Google Maps (facturé par appel)",
   "tools.scope.mcp.read": "Voir quels outils Radient votre compte peut utiliser",
   "tools.scope.pass.read": "Lire votre utilisation Radient et les modèles",
   "tools.scope.unknown": "Permission Radient",
@@ -326,6 +327,8 @@
   "tools.tool.guard.name": "Guard",
   "tools.tool.hub.desc": "Permettre à votre agent de rechercher, récupérer et publier des agents, des compétences et des équipes.",
   "tools.tool.hub.name": "Agent Hub",
+  "tools.tool.maps.desc": "Permettre à votre agent de trouver des lieux, des itinéraires et des cartes sur Google Maps. Facturé par appel sur votre solde de crédit Radient aux tarifs de Google. Les résultats s'affichent à l'écran et sont marqués comme ne devant pas être lus à voix haute.",
+  "tools.tool.maps.name": "Radient Maps",
   "tools.tool.pass.desc": "Permettre à votre agent de lire votre utilisation Radient et les modèles disponibles.",
   "tools.tool.pass.name": "Utilisation du compte",
   "tools.tool.vault.desc": "Voir les identifiants de l’équipe et les ouvrir dans Radient Console. Les valeurs secrètes n’entrent jamais dans la conversation.",
@@ -618,5 +621,12 @@
   "guard.announce.shared": "Consentement Guard enregistré pour {org}.",
   "guard.announce.sharingOn": "Le partage est activé pour les nouveaux tours DeepSeek Harness.",
   "guard.announce.sharingOff": "Le partage est désactivé pour les nouveaux tours DeepSeek Harness.",
-  "guard.announce.stopped": "Partage Guard arrêté. Rien n’est partagé depuis cet ordinateur."
+  "guard.announce.stopped": "Partage Guard arrêté. Rien n’est partagé depuis cet ordinateur.",
+  "tools.saveAndAuthorize": "Enregistrer et autoriser",
+  "tools.scopeChangeWarning": "Modifier les groupes d'outils nécessite une nouvelle autorisation OAuth Radient (y compris Google Maps lorsque Maps est sélectionné) et reconnecte brièvement Team Bridge et Agent Hub ainsi que Maps. Vous pouvez rétablir les permissions pour restaurer votre sélection précédente sans invite du navigateur.",
+  "tools.revertPermissions": "Rétablir les permissions",
+  "tools.revertedPermissions": "Permissions d'outils précédentes restaurées.",
+  "tools.status.mapsGrantMismatch": "Incohérence de la permission Maps",
+  "tools.status.mapsGrantMismatchBody": "Les outils Google Maps sont encore présents dans votre autorisation Radient alors que Maps est désactivé. Ils sont bloqués dans DeepSeek Harness ; déconnectez les outils Radient pour effacer immédiatement l'autorisation enregistrée ou réautorisez sans Maps.",
+  "tools.reason.mapsGrantMismatch": "Les outils Maps sont bloqués jusqu'à ce que vous déconnectiez ou réautorisiez."
 }

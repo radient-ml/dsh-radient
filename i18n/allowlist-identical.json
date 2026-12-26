@@ -106,6 +106,10 @@
       "key": "account.credits.tokens.many",
       "locale": "es",
       "reason": "CLDR many branch also renders '{n} tokens' in Spanish (token is a kept Latin loanword)"
+    },
+    {
+      "key": "tools.tool.maps.name",
+      "reason": "Product feature name Radient Maps stays Latin per glossary §1.1 and Google Maps brand non-localization rule"
     }
   ]
 }

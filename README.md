@@ -43,7 +43,9 @@ configurable would create a token-phishing surface. For local testing only, proc
 override the API/console origins, OAuth endpoints and client id: `RADIENT_DSH_API_ORIGIN`,
 `RADIENT_DSH_CONSOLE_ORIGIN`, `RADIENT_DSH_AUTHORIZE_URL`, `RADIENT_DSH_TOKEN_URL`, `RADIENT_DSH_REVOKE_URL`,
 `RADIENT_DSH_CLIENT_ID`. Production uses client id `dsh-radient` ("Radient for DeepSeek Harness") with the
-loopback redirect `<dsh web origin>/callback`.
+loopback redirect `<dsh web origin>/callback`. The Maps client handlers (`src/maps.js`) additionally refuse
+cleartext `http:` endpoint URLs on non-loopback hosts even via `apiOrigin`/`mcpUrl` overrides (`http:` is accepted
+only on `127.0.0.1`, `localhost` or `::1` for local tests).
 
 ## Sign-in, two consents
 
@@ -58,7 +60,7 @@ when the URL arrives. The waiting panel keeps the manual link as a fallback.
 
 **Radient tools** is a separate Hosted MCP OAuth grant, owned by DSH's MCP manager, for the single server named
 `radient` (`https://api.radienthq.com/mcp`). Choose tool groups (Team Bridge, Vault, Guard, Agent Hub, account
-usage); the plugin requests only the whitelisted scopes for those groups plus `mcp:read`, always as an explicit
+usage, and opt-in Radient Maps); the plugin requests only the whitelisted scopes for those groups plus `mcp:read`, always as an explicit
 scope string. It uses its own registered OAuth client, `dsh-radient-mcp` (display name **DeepSeek Harness**), and
 the DSH MCP callback path, so the consent page is the checked **Trusted by Radient** publisher state rather than
 a self-registered dynamic client. This requires the `dsh-radient-mcp` client from [agent-server PR #856](https://github.com/radient-ml/agent-server/pull/856) to be deployed. Connecting is never automatic on sign-in: the user sees the scopes and clicks
@@ -94,9 +96,22 @@ unaffected. **Disconnect** removes the local MCP grant; a server-side revocation
   step-by-step timing deletion and 31-day backup promises when `trace_detail` was not granted.
   `guard_not_available` (404) is shown as an unavailable state, not an error.
 - **Tools**: whitelisted MCP scopes (Team Bridge read/write/manage, Vault read, Guard read, Agent Hub read/write,
-  account usage read; never deletes/crossing/integrations/guard write), on-demand tool loading, live status from
-  DSH's MCP manager, authorization start/cancel, disconnect. Tool availability still depends on the organization's
-  MCP policy and the user's role.
+  account usage read; never deletes/crossing/integrations/guard write), plus the strictly **opt-in Radient Maps**
+  group (`maps:read` OAuth scope, off by default, `DEFAULT_ENABLED_TOOLS` stays `['bridge', 'hub']`). Enabling Maps
+  requires OAuth scope re-consent through the existing `tools/start` flow and exposes 7 read-only Google Maps lookup
+  tools on `/mcp` (`mcp__radient__maps_*`) that bill your Radient credit balance per call or per matrix element 1:1 at
+  Google's published SKU rates (purchased credits only, not promo grants). Results carry `tts_safe: false` and
+  `voice_hint` (model guidance to show results on screen with a content-free voice acknowledgement only, not a hard
+  TTS block), Google Maps attribution/rank-order/`place_id` rules, verbatim WALK beta warning, and a
+  `radient-maps-guide` skill loaded only while `maps` is enabled. See
+  [docs/maps-tools.md](docs/maps-tools.md) for tool schemas, unit costs, bearer-only handlers (`callMapsRestTool`,
+  `callMapsMcpTool` with `/v1/mcp/maps` for `rad-` keys), error/re-consent semantics, and the verbatim `§3.2.2(a)(ii)`
+  downstream terms flow-down text (also linked to Radient Terms at `https://radienthq.com/terms`). Tool availability
+  still depends on the organization's MCP policy and the user's role. Release prerequisite (not shipped yet):
+  Maps for end users must not be enabled until companion `agent-server` branch `feat/maps-places` (Maps endpoints,
+  `maps:read` scope and scope narrowing on re-consent), `user-console` branch `feat/maps-places` (`maps:read` consent
+  scope list and consent-card catalog) and `radient-site` PR #90 (Terms 7.4/7.5 and Privacy 3.7 notices) are deployed
+  live in that order (see [docs/maps-tools.md](docs/maps-tools.md)).
 - **Agent Hub**: browse/search agents, skills and teams in the public Hub and in organizations the signed-in user
   belongs to (server-enforced plan/role 403s are surfaced as stable codes). Installed **skills** are copied to
   `<dsh-home>/data/dsh-radient/hub/skills/<kebab-name>/` after validating every relative path and enforcing
@@ -210,23 +225,23 @@ consent belonging to the selected tenant.
 ## Development and testing
 
 Requirements: Node 22+ (the runtime requires Node's global fetch/FormData). DSH itself is not needed for the unit
-suite; tests use temporary DSH homes and in-process mock fetch, never the network or the operator's profile.
-Optional dependencies are declared in `package.json`; if they cannot be resolved at runtime the host falls back
-to its local state file automatically.
+suite; tests use temporary DSH homes, in-process mock fetch and local `127.0.0.1` loopback HTTP servers (never
+external network or the operator's profile). Optional dependencies are declared in `package.json`; if they cannot
+be resolved at runtime the host falls back to its local state file automatically.
+
+This repository has **no GitHub Actions CI workflows** (`.github/workflows` does not exist and `gh pr checks`
+reports no checks). Verification evidence is local deterministic gates plus independent agent code/security/copy
+review rounds on the reviewed SHA:
 
 ```sh
-node --check index.js
-for f in src/*.js test/*.js test/*.mjs scripts/*.mjs; do node --check "$f"; done
-node --test test/*.test.js test/*.test.mjs
-node scripts/check.mjs        # syntax, manifest/locale JSON, dead-state/TODO scan, route/scope invariants
+node scripts/i18n-build.mjs --check   # client.js inline i18n blocks and locale meta match sources
+node scripts/i18n-check.mjs           # 12-locale parity, CLDR plurals, placeholders, orthography, allowlist
+npm test                              # node --test test/*.test.js test/*.test.mjs
+node scripts/check.mjs                # syntax, manifest/locale JSON, dead-state/TODO scan, route(30)/scope/i18n invariants
 ```
 
-Current run: `npm test` → 117 tests, 116 pass, 1 skipped (the optional storage-domain schema test
-skips when the two runtime dependencies are not installed in this checkout) and `node scripts/check.mjs`
-passes. In a throwaway `npm install` of the declared `zod@4.6.6` and
-`@deepseek-ai/dsh-storage-domain@0.3.0-rc.5`, all four store tests pass, including the real-domain schema
-validation. `pnpm-lock.yaml` pins the declared runtime dependency graph (and `pnpm-workspace.yaml` carries the
-minimum-release-age exclusions pnpm 12 added for the rc dependency).
+`pnpm-lock.yaml` pins the declared runtime dependency graph (`zod@4.6.6` and
+`@deepseek-ai/dsh-storage-domain@0.3.0-rc.5`, with `pnpm-workspace.yaml` minimum-release-age exclusions).
 
 What the suite covers: scope whitelist/order and config clamps; PKCE/authorize URL/state/callback expiry; the full
 mock OAuth exchange + `/v1/me` verification and one-time callback cleanup; token refresh single-flight and
@@ -237,7 +252,13 @@ payload schema; Voice Lock acceptance/rejection metadata, WAV duration, exact mu
 prototype-key allowlist rejects, the two-max-clip body cap boundary, error mapping and the media-type whitelist;
 plain STT vs Voice Lock form selection, wrapped transcription results, provider toggle/restore and the separate Voice Lock opt-in; Guard canonical JSON and Ed25519 envelopes, status/prompt projection, full-offer consent signing, install/device persistence, staged capture gating (no consent → no capture, no share switch → no capture, no retroactive turn), widened-offer binding continuity and decline-digest persistence, epoch monotonicity/reset, tenant-change reset, init resume, terminal refusal codes, trace reducer token normalization/spans/outcome/coalescing/caps, real request-header/assistant-source metadata, signed batch upload and queue clearing, revocation-stale stop/clear, account-wide revoke, unavailable 404 handling, and Guard route/static copy coverage; Hub path/cap validation, frontmatter parsing, install atomic files,
 low-priority provider, symlink detection and symlink-safe uninstall, sync update/local-modified/conflict and
-uninstall. These are host unit/in-process tests; a full install into a live DSH profile and a real browser/account
+uninstall; Maps opt-in scopes and `radient-maps-guide` runtime skill lifecycle, exact 7 tool schemas and 50–80-word
+`tts_safe: false` descriptors, pre-dispatch `ctx.tools.guard` denial and `maps_grant_scope_mismatch` Disconnect flow,
+scope-change Save & Authorize / Revert restoration, strict `code` allowlists and P2 error status mapping, streaming
+response caps and bounds, strict PNG magic/base64 admission on staticmap (`images` attachment) and MCP, JSON-RPC/SSE
+id + `jsonrpc: '2.0'` framing, HTTPS/loopback-only origins with `redirect: 'error'`, prototype-pollution guards,
+timeout clamping and body-trickle 504s, `tts_safe` speech blocks on raw and `mcp__radient__` names, canonical
+schema digests and CP copy/terms pins. These are host unit/in-process tests; a full install into a live DSH profile and a real browser/account
 sign-in are QA steps performed outside this suite.
 
 ## Known limits (v1)

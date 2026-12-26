@@ -25,6 +25,11 @@ import {
   REVOKE_URL, TOKEN_URL, TOOL_IDS, VOICE_LIMITS, VOICE_MODEL, VOICE_PROVIDER_ID, WRITE_TIMEOUT_MS,
   normalizeEnabledTools, normalizeConfig, scopesForTools,
 } from './constants.js'
+import {
+  MAPS_DSH_PUBLIC_TOOL_NAMES, MAPS_GROUP_ID, MapsError,
+  callMapsMcpTool, callMapsRestTool, isMapsToolName, mapsToolDescriptors,
+} from './maps.js'
+import { MAPS_GUIDE_SKILL } from './maps-guide.js'
 import { buildOverview, mapMe } from './account.js'
 import {
   buildAuthorizeUrl, callbackRedirectUri, createAttemptId, createPkcePair, createState,
@@ -53,6 +58,7 @@ import {
 
 const SIGN_IN_MESSAGE = 'Sign in to Radient to continue.'
 const ROUTE_PREFIX = '/api/radient/'
+const MAPS_PUBLIC_TOOL_SET = new Set(MAPS_DSH_PUBLIC_TOOL_NAMES)
 
 export function parseAccountPayload(record) {
   if (!record || record.kind !== 'grant' || !record.payload || typeof record.payload !== 'object') return null
@@ -113,6 +119,12 @@ export class RadientHost {
     this.mcpRegistration = null
     this.mcpLastError = null
     this.hubControl = null
+    this.skillsService = null
+    this.mapsSkillDispose = null
+    this.mapsSkillActive = false
+    this.mapsToolGuardDispose = null
+    this.mapsGuardBlockedWhileDisabled = false
+    this.pendingScopeSnapshot = null
     this.syncing = false
     this.syncChain = Promise.resolve()
     this.pollTimer = null
@@ -200,6 +212,8 @@ export class RadientHost {
     this.guardTurns.clear()
     if (this.authAttempt) this.cleanupAuthAttempt(this.authAttempt)
     this.disposeMcpRegistration()
+    this.disposeMapsSkill()
+    this.disposeMapsToolGuard()
     try { await this.restoreVoiceSelectionIfOurs() } catch { /* best effort */ }
     try {
       if (this.global.voice.enabled) {
@@ -726,6 +740,15 @@ export class RadientHost {
   buildToolsState() {
     const manager = this.service('mcpManager')
     const available = Boolean(manager) && typeof manager.list === 'function'
+    const finalize = (state, row) => {
+      state.canRevertPermissions = this.pendingScopeSnapshot !== null
+      if (this.detectMapsGrantScopeMismatch(row)) {
+        state.mapsGrantScopeMismatch = true
+        state.status = 'maps_grant_scope_mismatch'
+        state.reason = 'maps_grant_scope_mismatch'
+      }
+      return state
+    }
     const out = {
       available,
       enabledTools: [...this.global.enabledTools],
@@ -736,16 +759,21 @@ export class RadientHost {
       toolCount: null,
       lastError: null,
       authorization: null,
+      canRevertPermissions: this.pendingScopeSnapshot !== null,
+      mapsGrantScopeMismatch: false,
     }
-    if (!available) return out
+    if (!available) return finalize(out, undefined)
     let row
     try { row = manager.list().find(item => item.name === MCP_SERVER_NAME) } catch { row = undefined }
     if (!row) {
       if (this.mcpLastError) out.lastError = this.mcpLastError
-      return out
+      return finalize(out, undefined)
     }
     out.registered = true
     const status = row.status && typeof row.status === 'object' ? row.status : {}
+    // Once DSH is connected on the new binding, grant.configuredScope matches the
+    // current scope: re-consent succeeded, so the revert snapshot is obsolete.
+    if (this.pendingScopeSnapshot && status.state === 'connected') this.pendingScopeSnapshot = null
     switch (status.state) {
       case 'connected':
         out.status = 'connected'
@@ -792,7 +820,7 @@ export class RadientHost {
       out.authorization = view
       if (!out.lastError && view.lastError) out.lastError = view.lastError
     }
-    return out
+    return finalize(out, row)
   }
 
   buildVoiceState() {
@@ -987,24 +1015,59 @@ export class RadientHost {
   }
 
   async toolsConfigure(body) {
-    assertKeys(body, ['enabledTools'])
+    assertKeys(body, ['enabledTools', 'authorize'])
     if (!Array.isArray(body.enabledTools)) {
       throw new SafeError(400, 'invalid_body', 'enabledTools must be an array.')
     }
+    if (body.authorize !== undefined) requireBoolean(body.authorize, 'authorize')
     for (const id of body.enabledTools) {
       if (typeof id !== 'string' || !TOOL_IDS.includes(id)) {
         throw new SafeError(400, 'invalid_tool', 'Unknown Radient tool group.')
       }
     }
+    const beforeEnabledTools = [...this.global.enabledTools]
     const beforeScopes = this.global.toolScopes.join(' ')
     const enabledTools = normalizeEnabledTools(body.enabledTools)
     const toolScopes = scopesForTools(enabledTools)
+    const changed = beforeScopes !== toolScopes.join(' ')
+
+    // Scope changes dispose/rebind the single shared `/mcp` OAuth binding, which
+    // briefly takes bridge/hub offline until re-consent. Keep the prior selection
+    // so Cancel/Start-failure or an explicit Revert restores the old scope string
+    // that still matches the retained stored OAuth grant (no browser loop).
+    if (changed && enabledTools.length > 0) {
+      this.pendingScopeSnapshot = {
+        enabledTools: beforeEnabledTools,
+        toolScopes: [...this.global.toolScopes],
+      }
+    } else if (enabledTools.length === 0) {
+      this.pendingScopeSnapshot = null
+    }
+
     await this.writeGlobal(global => ({ ...global, enabledTools, toolScopes }))
     this.syncMcpRegistration()
+    this.syncMapsSkill()
+    if (enabledTools.includes(MAPS_GROUP_ID)) this.mapsGuardBlockedWhileDisabled = false
     const state = await this.buildState()
-    const changed = beforeScopes !== toolScopes.join(' ')
     state.needsAuthorization = enabledTools.length > 0 && (changed || state.tools.status !== 'connected')
+    state.canRevertPermissions = this.pendingScopeSnapshot !== null
+    if (body.authorize === true && enabledTools.length > 0 && state.needsAuthorization) {
+      state.authorizationStart = await this.toolsStart({ openExternal: false })
+      state.needsAuthorization = state.tools.status !== 'connected'
+    }
     return state
+  }
+
+  async restorePendingScopeSnapshot() {
+    const snapshot = this.pendingScopeSnapshot
+    if (!snapshot) return false
+    this.pendingScopeSnapshot = null
+    const enabledTools = normalizeEnabledTools(snapshot.enabledTools)
+    const toolScopes = scopesForTools(enabledTools)
+    await this.writeGlobal(global => ({ ...global, enabledTools, toolScopes }))
+    this.syncMcpRegistration()
+    this.syncMapsSkill()
+    return true
   }
 
   async toolsStart(body) {
@@ -1021,12 +1084,19 @@ export class RadientHost {
     try {
       view = await manager.startAuthorization(MCP_SERVER_NAME)
     } catch {
+      // Immediate failure to open an auth flow must not strand bridge/hub offline.
+      await this.restorePendingScopeSnapshot().catch(() => {})
       throw new SafeError(502, 'tools_authorization_failed', 'Could not start the Radient tools authorization.')
     }
     const result = { phase: typeof view?.phase === 'string' ? view.phase : 'unknown' }
     if (view?.id !== undefined) result.attemptId = String(view.id)
     if (typeof view?.authorizationUrl === 'string') result.authorizationUrl = view.authorizationUrl
     if (typeof view?.lastError === 'string') result.lastError = toSafeText(view.lastError) ?? undefined
+    if (result.phase === 'failed' || result.phase === 'cancelled') {
+      if (await this.restorePendingScopeSnapshot()) result.revertedPermissions = true
+    } else if (result.phase === 'authorized') {
+      this.pendingScopeSnapshot = null
+    }
     if (result.authorizationUrl && body.openExternal === true && await this.openExternalUrl(result.authorizationUrl)) {
       result.browserOpened = true
     }
@@ -1034,24 +1104,32 @@ export class RadientHost {
   }
 
   async toolsCancel(body) {
-    assertKeys(body, ['attemptId'])
+    assertKeys(body, ['attemptId', 'revertPermissions'])
     if (body.attemptId !== undefined) requireString(body.attemptId, 'attemptId', { max: 200 })
+    if (body.revertPermissions !== undefined) requireBoolean(body.revertPermissions, 'revertPermissions')
     const manager = this.service('mcpManager')
-    if (!manager || typeof manager.cancelAuthorization !== 'function') return { cancelled: false }
     let attemptId = body.attemptId
-    if (!attemptId) {
+    if (!attemptId && manager && typeof manager.list === 'function') {
       try {
         const row = manager.list().find(item => item.name === MCP_SERVER_NAME)
         attemptId = row?.authorization?.id
       } catch { attemptId = undefined }
     }
-    if (!attemptId) return { cancelled: false }
-    try {
-      await manager.cancelAuthorization(MCP_SERVER_NAME, attemptId)
-      return { cancelled: true }
-    } catch {
-      throw new SafeError(502, 'tools_cancel_failed', 'Could not cancel the Radient tools authorization.')
+    let cancelled = false
+    if (manager && typeof manager.cancelAuthorization === 'function' && attemptId) {
+      try {
+        await manager.cancelAuthorization(MCP_SERVER_NAME, attemptId)
+        cancelled = true
+      } catch {
+        if (body.revertPermissions !== true && !this.pendingScopeSnapshot) {
+          throw new SafeError(502, 'tools_cancel_failed', 'Could not cancel the Radient tools authorization.')
+        }
+      }
     }
+    const shouldRevert = body.revertPermissions === true || Boolean(this.pendingScopeSnapshot && (cancelled || !attemptId))
+    const reverted = shouldRevert ? await this.restorePendingScopeSnapshot() : false
+    if (reverted) return { cancelled: true, revertedPermissions: true }
+    return { cancelled }
   }
 
   async toolsDisconnect(body) {
@@ -1063,6 +1141,9 @@ export class RadientHost {
     try { await manager.signOut(MCP_SERVER_NAME) } catch {
       throw new SafeError(502, 'tools_disconnect_failed', 'Could not disconnect Radient tools. Try again.')
     }
+    this.pendingScopeSnapshot = null
+    this.mapsGuardBlockedWhileDisabled = false
+    this.mcpLastError = null
     return this.buildState()
   }
 
@@ -1073,6 +1154,161 @@ export class RadientHost {
       const row = manager.list().find(item => item.name === MCP_SERVER_NAME)
       return row?.status?.state === 'connected'
     } catch { return false }
+  }
+
+  // --------------------------------------------------------------------- opt-in Maps group helpers
+
+  mapsEnabled() {
+    return Array.isArray(this.global.enabledTools) && this.global.enabledTools.includes(MAPS_GROUP_ID)
+  }
+
+  /**
+   * Register/dispose the built-in `radient-maps-guide` runtime skill with DSH's
+   * `ctx.skills` service so Maps voice/attribution/ToS guidance is loaded into the
+   * skill catalog only while the `maps` group is enabled.
+   */
+  bindMapsSkills(skillsService) {
+    this.skillsService = skillsService || null
+    this.syncMapsSkill()
+    return () => {
+      if (this.skillsService === skillsService) this.skillsService = null
+      this.disposeMapsSkill()
+    }
+  }
+
+  syncMapsSkill() {
+    if (this.disposed || !this.mapsEnabled() || !this.skillsService || typeof this.skillsService.register !== 'function') {
+      this.disposeMapsSkill()
+      return
+    }
+    if (this.mapsSkillActive) return
+    try {
+      this.mapsSkillDispose = this.skillsService.register(MAPS_GUIDE_SKILL)
+      this.mapsSkillActive = true
+    } catch {
+      this.mapsSkillDispose = null
+      this.mapsSkillActive = false
+    }
+  }
+
+  disposeMapsSkill() {
+    if (typeof this.mapsSkillDispose === 'function') {
+      try { this.mapsSkillDispose() } catch { /* best effort */ }
+    }
+    this.mapsSkillDispose = null
+    this.mapsSkillActive = false
+  }
+
+  mapsToolDescriptors() {
+    return mapsToolDescriptors()
+  }
+
+  disposeMapsToolGuard() {
+    if (typeof this.mapsToolGuardDispose === 'function') {
+      try { this.mapsToolGuardDispose() } catch { /* best effort */ }
+    }
+    this.mapsToolGuardDispose = null
+  }
+
+  /**
+   * Defense-in-depth pre-dispatch guard for DSH's native `/mcp` tool bridge.
+   * DSH 0.3.0-rc.5 `ToolsService.guard` runs in `ToolExecutionPipeline` after
+   * approval and before tool `execute` for every registered tool, including
+   * `toolLoading: 'on-demand'` MCP tools loaded into per-agent scopes, and is
+   * checked against `guards.global` plus agent chain layers. We block the exact
+   * 7 public names `mcp__radient__maps_*` whenever `maps` is not in
+   * `global.enabledTools`, so even a server grant that still carries `maps:read`
+   * cannot execute paid Maps tools locally after opt-out.
+   */
+  bindMapsToolGuard(toolsService) {
+    const service = toolsService || this.service('tools')
+    this.disposeMapsToolGuard()
+    if (!service || typeof service.guard !== 'function') return () => {}
+    const host = this
+    const dispose = service.guard((exec) => {
+      const name = exec && typeof exec.name === 'string' ? exec.name : ''
+      if (!MAPS_PUBLIC_TOOL_SET.has(name)) return undefined
+      if (!host.mapsEnabled()) {
+        host.mapsGuardBlockedWhileDisabled = true
+        return { reason: 'Radient Maps is disabled in Settings. Enable Radient Maps and complete authorization before using Maps tools.' }
+      }
+      return undefined
+    })
+    if (typeof dispose === 'function') this.mapsToolGuardDispose = dispose
+    return () => { this.disposeMapsToolGuard() }
+  }
+
+  /**
+   * Observable post-authorization / state-refresh verification without reading
+   * the manager-owned `mcp-client/radient` credential record: checks whether the
+   * registered `/mcp` OAuth scope still requests `maps:read` while `maps` is off,
+   * whether Maps tools are registered on `ctx.tools` globally, or whether our
+   * pre-dispatch guard actually intercepted a Maps tool call while disabled.
+   */
+  detectMapsGrantScopeMismatch(row) {
+    if (this.mapsEnabled()) return false
+    if (this.mapsGuardBlockedWhileDisabled) return true
+    const scopeHasMaps = value => typeof value === 'string' && value.split(/\s+/).includes('maps:read')
+    if (scopeHasMaps(this.mcpRegistration?.scopeString)) return true
+    const manager = this.service('mcpManager')
+    if (manager && typeof manager.entries === 'function') {
+      try {
+        if (scopeHasMaps(manager.entries()?.[MCP_SERVER_NAME]?.oauth?.scope)) return true
+      } catch { /* manager entries unavailable */ }
+    }
+    const tools = this.service('tools')
+    if (tools && typeof tools.registered === 'function') {
+      for (const publicName of MAPS_DSH_PUBLIC_TOOL_NAMES) {
+        try {
+          if (tools.registered(publicName, undefined)) return true
+        } catch { /* tool registry lookup unavailable */ }
+      }
+    }
+    return false
+  }
+
+  assertMapsToolsAllowed(name) {
+    if (!isMapsToolName(name)) {
+      throw new MapsError(400, 'invalid_input', 'Unknown Radient Maps tool.', { retryable: false })
+    }
+    if (!this.mapsEnabled()) {
+      throw new MapsError(403, 'maps_opt_in_disabled', 'Radient Maps is turned off in Settings. Enable the Radient Maps tool group first.', { retryable: false })
+    }
+    return true
+  }
+
+  /** Thin REST handlers (caller supplies `rad-` key or non-OAuth personal bearer token); gated on local Maps opt-in. */
+  async callMapsRestTool(name, params, options = {}) {
+    this.assertMapsToolsAllowed(name)
+    return callMapsRestTool(name, params, { fetchImpl: this.fetchImpl, ...options })
+  }
+
+  /** Thin MCP `tools/call` (`/mcp` OAuth `maps:read` token or `MAPS_MCP_URL` `/v1/mcp/maps` `rad-` key); gated on local Maps opt-in. */
+  async callMapsMcpTool(name, params, options = {}) {
+    this.assertMapsToolsAllowed(name)
+    return callMapsMcpTool(name, params, { fetchImpl: this.fetchImpl, ...options })
+  }
+
+  /**
+   * Run the existing Hosted MCP OAuth scope-elevation/re-consent flow for
+   * `maps:read` (never assumes a prior grant already carries `maps:read`).
+   * Ensures the `maps` group is enabled, re-registers `/mcp` with `maps:read`,
+   * and starts `mcpManager.startAuthorization` (optionally opening the browser).
+   */
+  async mapsReauthorize({ openExternal = false } = {}) {
+    if (openExternal !== undefined && typeof openExternal !== 'boolean') {
+      throw new SafeError(400, 'invalid_body', 'openExternal must be true or false.')
+    }
+    const enabledTools = this.mapsEnabled()
+      ? [...this.global.enabledTools]
+      : [...this.global.enabledTools, MAPS_GROUP_ID]
+    const configured = await this.toolsConfigure({ enabledTools })
+    const started = await this.toolsStart({ openExternal: openExternal === true })
+    return {
+      ...started,
+      mapsEnabled: this.mapsEnabled(),
+      needsAuthorization: configured.needsAuthorization === true || started.phase !== 'authorized',
+    }
   }
 
   // --------------------------------------------------------------------- Voice Lock

@@ -454,13 +454,14 @@ window.__ModuleLoader__.load({
     // the Host is the enforcement boundary and recomputes this itself).
     // ---------------------------------------------------------------------
 
-    const TOOL_ORDER = ['bridge', 'vault', 'guard', 'hub', 'pass']
+    const TOOL_ORDER = ['bridge', 'vault', 'guard', 'hub', 'pass', 'maps']
     const TOOL_SCOPES = {
       bridge: ['bridge:read', 'bridge:write', 'bridge:manage'],
       vault: ['vault:read'],
       guard: ['guard:read'],
       hub: ['hub:read', 'hub:write'],
       pass: ['pass:read'],
+      maps: ['maps:read'],
     }
     const SCOPE_GLOSS_KEY = {
       'mcp:read': 'tools.scope.mcp.read',
@@ -472,6 +473,7 @@ window.__ModuleLoader__.load({
       'hub:read': 'tools.scope.hub.read',
       'hub:write': 'tools.scope.hub.write',
       'pass:read': 'tools.scope.pass.read',
+      'maps:read': 'tools.scope.maps.read',
     }
     const TOOL_DEFS = [
       { id: 'bridge', name: 'tools.tool.bridge.name', desc: 'tools.tool.bridge.desc', team: true },
@@ -479,6 +481,7 @@ window.__ModuleLoader__.load({
       { id: 'guard', name: 'tools.tool.guard.name', desc: 'tools.tool.guard.desc', team: true },
       { id: 'hub', name: 'tools.tool.hub.name', desc: 'tools.tool.hub.desc', team: false },
       { id: 'pass', name: 'tools.tool.pass.name', desc: 'tools.tool.pass.desc', team: false },
+      { id: 'maps', name: 'tools.tool.maps.name', desc: 'tools.tool.maps.desc', team: false },
     ]
 
     function scopesForTools(enabledTools) {
@@ -3178,6 +3181,7 @@ window.__ModuleLoader__.load({
       if (raw === 'binding') return t('tools.reason.binding')
       if (raw === 'rejected') return t('tools.reason.rejected')
       if (raw === 'scope') return t('tools.reason.scope')
+      if (raw === 'maps_grant_scope_mismatch') return t('tools.reason.mapsGrantMismatch')
       return raw ? t('tools.reason.generic') : ''
     }
 
@@ -3221,6 +3225,8 @@ window.__ModuleLoader__.load({
       const unavailable = tools.available === false
       const dirty = !sameToolSet(selected, saved)
       const scopes = scopesForTools(selected)
+      const scopeChanged = scopes.join(' ') !== scopesForTools(saved).join(' ')
+      const canRevertPermissions = tools.canRevertPermissions === true
       const busy = phase !== 'idle'
 
       function toggleTool(id, checked) {
@@ -3240,6 +3246,51 @@ window.__ModuleLoader__.load({
         try {
           await apiRequest('tools/configure', 'POST', { enabledTools: selected })
           await refreshState()
+        } catch (err) {
+          if (mountedRef.current) setError(err)
+        } finally {
+          if (mountedRef.current) setPhase('idle')
+        }
+      }
+
+      // Combined single-click Save & Authorize: configure scopes and immediately
+      // start OAuth in the same user gesture so `/mcp` is never parked offline
+      // waiting for a second click. Revert stays available until consent lands.
+      async function saveAndAuthorize() {
+        if (busy) return
+        const popup = isDesktopShell() ? null : openBrowserPopup()
+        setPhase('saving')
+        setError(null)
+        try {
+          await apiRequest('tools/configure', 'POST', { enabledTools: selected })
+          if (mountedRef.current) setPhase('starting')
+          const value = await apiRequest('tools/start', 'POST', { openExternal: Boolean(isDesktopShell()) })
+          if (value && typeof value.authorizationUrl === 'string' && value.authorizationUrl) {
+            if (value.browserOpened !== true) { openBrowserUrl(value.authorizationUrl, popup) }
+            else { discardBrowserPopup(popup) }
+          } else {
+            discardBrowserPopup(popup)
+          }
+          await refreshState()
+        } catch (err) {
+          discardBrowserPopup(popup)
+          if (mountedRef.current) setError(err)
+          try { await refreshState() } catch (cause) {}
+        } finally {
+          if (mountedRef.current) setPhase('idle')
+        }
+      }
+
+      async function revertPermissions() {
+        if (busy) return
+        setPhase('reverting')
+        setError(null)
+        try {
+          const body = { revertPermissions: true }
+          if (auth && auth.id) body.attemptId = String(auth.id)
+          await apiRequest('tools/cancel', 'POST', body)
+          await refreshState()
+          announce(t('tools.revertedPermissions'))
         } catch (err) {
           if (mountedRef.current) setError(err)
         } finally {
@@ -3281,9 +3332,9 @@ window.__ModuleLoader__.load({
         try {
           const body = {}
           if (auth && auth.id) body.attemptId = auth.id
-          await apiRequest('tools/cancel', 'POST', body)
+          const result = await apiRequest('tools/cancel', 'POST', body)
           await refreshState()
-          announce(t('tools.cancelled'))
+          announce(result && result.revertedPermissions === true ? t('tools.revertedPermissions') : t('tools.cancelled'))
         } catch (err) {
           if (mountedRef.current) setError(err)
         } finally {
@@ -3317,7 +3368,9 @@ window.__ModuleLoader__.load({
       // Derive the connection status card from the actual mcp-manager view.
       const toolCount = typeof tools.toolCount === 'number' ? tools.toolCount : null
       let statusMeta
-      if (pendingAuth) {
+      if (status === 'maps_grant_scope_mismatch') {
+        statusMeta = { dot: 'rd-dot-error', title: t('tools.status.mapsGrantMismatch'), body: t('tools.status.mapsGrantMismatchBody') }
+      } else if (pendingAuth) {
         statusMeta = { dot: 'rd-dot-warn', title: t('tools.status.waiting'), body: t('tools.status.waitingBody') }
       } else if (status === 'connected') {
         statusMeta = {
@@ -3394,11 +3447,18 @@ window.__ModuleLoader__.load({
           ? t('tools.openingBrowser')
           : phase === 'cancelling'
             ? t('tools.cancelling')
-            : null
+            : phase === 'reverting'
+              ? t('common.working')
+              : null
 
       let primary = null
       let secondary = null
-      if (pendingAuth) {
+      if (status === 'maps_grant_scope_mismatch') {
+        primary = h('button', {
+          type: 'button', className: 'rd-btn rd-btn-primary', disabled: !!busy,
+          onClick: function () { setDisconnectError(null); setConfirmDisconnect(true) },
+        }, t('tools.disconnect'))
+      } else if (pendingAuth) {
         if (auth && auth.authorizationUrl && safeUrl(auth.authorizationUrl)) {
           secondary = h(ExternalLink, {
             t: t,
@@ -3416,6 +3476,9 @@ window.__ModuleLoader__.load({
         } else {
           primary = h('button', { type: 'button', className: 'rd-btn rd-btn-primary', disabled: true }, t('tools.chooseTool'))
         }
+      } else if (dirty && scopeChanged) {
+        primary = h('button', { type: 'button', className: 'rd-btn rd-btn-primary', disabled: !!busy, onClick: saveAndAuthorize }, buttonLabel || t('tools.saveAndAuthorize'))
+        secondary = h('button', { type: 'button', className: 'rd-btn rd-btn-sm', disabled: !!busy, onClick: configure }, t('tools.save'))
       } else if (dirty) {
         primary = h('button', { type: 'button', className: 'rd-btn rd-btn-primary', disabled: !!busy, onClick: configure }, buttonLabel || t('tools.save'))
       } else if (status === 'waiting-authorization' || status === 'failed' || status === 'reconnecting' || status === 'connecting') {
@@ -3450,7 +3513,7 @@ window.__ModuleLoader__.load({
           dirty
             ? h(Notice, { t: t, tone: 'warn' },
                 h('span', { className: 'rd-body' }, t('tools.selectionChanged')),
-                h('span', { className: 'rd-small' }, t('tools.selectionChangedBody'))
+                h('span', { className: 'rd-small' }, scopeChanged ? t('tools.scopeChangeWarning') : t('tools.selectionChangedBody'))
               )
             : null,
           h('ul', { className: 'rd-list' }, toolRows),
@@ -3458,7 +3521,10 @@ window.__ModuleLoader__.load({
           h('div', { className: 'rd-actions' },
             primary,
             secondary,
-            (connected || tools.registered === true) && !pendingAuth
+            canRevertPermissions && status !== 'connected'
+              ? h('button', { type: 'button', className: 'rd-btn rd-btn-sm', disabled: !!busy, onClick: revertPermissions }, buttonLabel || t('tools.revertPermissions'))
+              : null,
+            (connected || tools.registered === true) && !pendingAuth && status !== 'maps_grant_scope_mismatch'
               ? h('button', {
                   type: 'button', className: 'rd-linkbtn rd-linkbtn-danger', disabled: !!busy,
                   onClick: function () { setDisconnectError(null); setConfirmDisconnect(true) },
@@ -5138,6 +5204,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "Read Guard insights",
         "tools.scope.hub.read": "Search Agent Hub",
         "tools.scope.hub.write": "Publish to Agent Hub",
+        "tools.scope.maps.read": "Find places and routes on Google Maps (billed per call)",
         "tools.scope.mcp.read": "See which Radient tools your account can use",
         "tools.scope.pass.read": "Read your Radient usage and models",
         "tools.scope.unknown": "Radient permission",
@@ -5175,6 +5242,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.hub.desc": "Let your agent search, pull, and publish agents, skills, and teams.",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "Let your agent find places, routes and maps on Google Maps. Billed per call from your Radient credit balance at Google's rates. Results appear on screen and are marked not to be read aloud.",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.pass.desc": "Let your agent read your Radient usage and available models.",
         "tools.tool.pass.name": "Account usage",
         "tools.tool.vault.desc": "See team credentials and open them in Radient Console. Secret values never enter the conversation.",
@@ -5465,7 +5534,14 @@ window.__ModuleLoader__.load({
         "guard.announce.shared": "Guard consent recorded for {org}.",
         "guard.announce.sharingOn": "Sharing is on for new DeepSeek Harness turns.",
         "guard.announce.sharingOff": "Sharing is off for new DeepSeek Harness turns.",
-        "guard.announce.stopped": "Guard sharing stopped. Nothing from this computer is being shared."
+        "guard.announce.stopped": "Guard sharing stopped. Nothing from this computer is being shared.",
+        "tools.saveAndAuthorize": "Save & Authorize",
+        "tools.scopeChangeWarning": "Changing tool-group permissions requires Radient OAuth re-authorization (including Google Maps when Maps is selected) and briefly reconnects Team Bridge and Agent Hub as well as Maps. You can revert permissions to restore your previous selection without a browser prompt.",
+        "tools.revertPermissions": "Revert permissions",
+        "tools.revertedPermissions": "Previous tool permissions restored.",
+        "tools.status.mapsGrantMismatch": "Maps grant mismatch",
+        "tools.status.mapsGrantMismatchBody": "Google Maps tools are still present on your Radient grant while Maps is turned off. They are blocked in DeepSeek Harness; disconnect Radient tools to clear the stored grant immediately, or re-authorize without Maps.",
+        "tools.reason.mapsGrantMismatch": "Maps tools are blocked until you disconnect or re-authorize."
       },
       "fr": {
         "a11y.opensInConsole": "(s’ouvre dans Radient Console)",
@@ -5757,6 +5833,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "Lire les analyses Guard",
         "tools.scope.hub.read": "Rechercher dans Agent Hub",
         "tools.scope.hub.write": "Publier sur Agent Hub",
+        "tools.scope.maps.read": "Rechercher des lieux et des itinéraires sur Google Maps (facturé par appel)",
         "tools.scope.mcp.read": "Voir quels outils Radient votre compte peut utiliser",
         "tools.scope.pass.read": "Lire votre utilisation Radient et les modèles",
         "tools.scope.unknown": "Permission Radient",
@@ -5795,6 +5872,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.hub.desc": "Permettre à votre agent de rechercher, récupérer et publier des agents, des compétences et des équipes.",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "Permettre à votre agent de trouver des lieux, des itinéraires et des cartes sur Google Maps. Facturé par appel sur votre solde de crédit Radient aux tarifs de Google. Les résultats s'affichent à l'écran et sont marqués comme ne devant pas être lus à voix haute.",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.pass.desc": "Permettre à votre agent de lire votre utilisation Radient et les modèles disponibles.",
         "tools.tool.pass.name": "Utilisation du compte",
         "tools.tool.vault.desc": "Voir les identifiants de l’équipe et les ouvrir dans Radient Console. Les valeurs secrètes n’entrent jamais dans la conversation.",
@@ -6087,7 +6166,14 @@ window.__ModuleLoader__.load({
         "guard.announce.shared": "Consentement Guard enregistré pour {org}.",
         "guard.announce.sharingOn": "Le partage est activé pour les nouveaux tours DeepSeek Harness.",
         "guard.announce.sharingOff": "Le partage est désactivé pour les nouveaux tours DeepSeek Harness.",
-        "guard.announce.stopped": "Partage Guard arrêté. Rien n’est partagé depuis cet ordinateur."
+        "guard.announce.stopped": "Partage Guard arrêté. Rien n’est partagé depuis cet ordinateur.",
+        "tools.saveAndAuthorize": "Enregistrer et autoriser",
+        "tools.scopeChangeWarning": "Modifier les groupes d'outils nécessite une nouvelle autorisation OAuth Radient (y compris Google Maps lorsque Maps est sélectionné) et reconnecte brièvement Team Bridge et Agent Hub ainsi que Maps. Vous pouvez rétablir les permissions pour restaurer votre sélection précédente sans invite du navigateur.",
+        "tools.revertPermissions": "Rétablir les permissions",
+        "tools.revertedPermissions": "Permissions d'outils précédentes restaurées.",
+        "tools.status.mapsGrantMismatch": "Incohérence de la permission Maps",
+        "tools.status.mapsGrantMismatchBody": "Les outils Google Maps sont encore présents dans votre autorisation Radient alors que Maps est désactivé. Ils sont bloqués dans DeepSeek Harness ; déconnectez les outils Radient pour effacer immédiatement l'autorisation enregistrée ou réautorisez sans Maps.",
+        "tools.reason.mapsGrantMismatch": "Les outils Maps sont bloqués jusqu'à ce que vous déconnectiez ou réautorisiez."
       },
       "es": {
         "a11y.opensInConsole": "(se abre en Radient Console)",
@@ -6379,6 +6465,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "Leer análisis de Guard",
         "tools.scope.hub.read": "Buscar en Agent Hub",
         "tools.scope.hub.write": "Publicar en Agent Hub",
+        "tools.scope.maps.read": "Buscar lugares y rutas en Google Maps (se cobra por llamada)",
         "tools.scope.mcp.read": "Ver qué herramientas de Radient puede usar tu cuenta",
         "tools.scope.pass.read": "Leer tu uso y modelos de Radient",
         "tools.scope.unknown": "Permiso de Radient",
@@ -6417,6 +6504,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.hub.desc": "Permite a tu agente buscar, hacer pull y publicar agentes, habilidades y equipos.",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "Permite a tu agente buscar lugares, rutas y mapas en Google Maps. Se cobra por llamada de tu saldo de crédito de Radient a las tarifas de Google. Los resultados se muestran en pantalla y están marcados para no leerse en voz alta.",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.pass.desc": "Permite a tu agente leer tu uso de Radient y los modelos disponibles.",
         "tools.tool.pass.name": "Uso de la cuenta",
         "tools.tool.vault.desc": "Ve las credenciales del equipo y ábrelas en Radient Console. Los valores secretos nunca entran en la conversación.",
@@ -6709,7 +6798,14 @@ window.__ModuleLoader__.load({
         "guard.announce.shared": "Consentimiento de Guard registrado para {org}.",
         "guard.announce.sharingOn": "Compartir está activado para los turnos nuevos de DeepSeek Harness.",
         "guard.announce.sharingOff": "Compartir está desactivado para los turnos nuevos de DeepSeek Harness.",
-        "guard.announce.stopped": "Se detuvo el envío de Guard. No se está compartiendo nada desde esta computadora."
+        "guard.announce.stopped": "Se detuvo el envío de Guard. No se está compartiendo nada desde esta computadora.",
+        "tools.saveAndAuthorize": "Guardar y autorizar",
+        "tools.scopeChangeWarning": "Cambiar los grupos de herramientas requiere volver a autorizar OAuth de Radient (incluido Google Maps si Maps está seleccionado) y reconecta brevemente Team Bridge y Agent Hub además de Maps. Puedes revertir los permisos para restaurar tu selección anterior sin aviso del navegador.",
+        "tools.revertPermissions": "Revertir permisos",
+        "tools.revertedPermissions": "Permisos de herramientas anteriores restaurados.",
+        "tools.status.mapsGrantMismatch": "Discordancia de permisos de Maps",
+        "tools.status.mapsGrantMismatchBody": "Las herramientas de Google Maps siguen en tu autorización de Radient mientras Maps está desactivado. Están bloqueadas en DeepSeek Harness; desconecta las herramientas de Radient para borrar la autorización guardada de inmediato o vuelve a autorizar sin Maps.",
+        "tools.reason.mapsGrantMismatch": "Las herramientas de Maps están bloqueadas hasta que desconectes o vuelvas a autorizar."
       },
       "zh-CN": {
         "a11y.opensInConsole": "（在Radient Console中打开）",
@@ -6886,6 +6982,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "读取Guard洞察",
         "tools.scope.hub.read": "搜索Agent Hub",
         "tools.scope.hub.write": "发布到Agent Hub",
+        "tools.scope.maps.read": "在Google Maps上查找地点和路线（按次计费）",
         "tools.scope.mcp.read": "查看你的账户可使用的Radient工具",
         "tools.scope.pass.read": "读取你的Radient用量和模型",
         "tools.scope.unknown": "Radient权限",
@@ -6921,6 +7018,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.hub.desc": "让你的智能体搜索、拉取和发布智能体、技能和团队。",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "让你的智能体在Google Maps上查找地点、路线和地图。按次从你的Radient信用余额按Google费率计费。结果显示在屏幕上，并标记为不朗读。",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.pass.desc": "让你的智能体读取你的Radient用量和可用模型。",
         "tools.tool.pass.name": "账户用量",
         "tools.tool.vault.desc": "查看团队凭据并在Radient Console中打开。机密值绝不会进入对话。",
@@ -7311,7 +7410,14 @@ window.__ModuleLoader__.load({
         "tools.permissionsCount.other": "已请求{n}个工具的权限",
         "tools.status.connectedCount.other": "你的智能体可以使用{n}个Radient工具。",
         "hub.results.other": "{n}个项目",
-        "voice.profiles.count.other": "{n}个声纹档案"
+        "voice.profiles.count.other": "{n}个声纹档案",
+        "tools.saveAndAuthorize": "保存并授权",
+        "tools.scopeChangeWarning": "更改工具组权限需要重新进行 Radient OAuth 授权（选择 Maps 时包括 Google Maps），并会短暂重新连接 Team Bridge、Agent Hub 以及 Maps。你可以恢复权限以还原之前的选择，而无需浏览器提示。",
+        "tools.revertPermissions": "恢复权限",
+        "tools.revertedPermissions": "已恢复之前的工具权限。",
+        "tools.status.mapsGrantMismatch": "Maps 授权不一致",
+        "tools.status.mapsGrantMismatchBody": "在 Maps 关闭的情况下，你的 Radient 授权中仍包含 Google Maps 工具。这些工具已在 DeepSeek Harness 中被拦截；请断开 Radient 工具连接以立即清除已保存的授权，或不勾选 Maps 重新授权。",
+        "tools.reason.mapsGrantMismatch": "在断开连接或重新授权之前，Maps 工具一直处于拦截状态。"
       },
       "ru": {
         "a11y.opensInConsole": "(открывается в приложении Radient Console)",
@@ -7615,6 +7721,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "Просматривать аналитику Guard",
         "tools.scope.hub.read": "Искать в Agent Hub",
         "tools.scope.hub.write": "Публиковать в Agent Hub",
+        "tools.scope.maps.read": "Поиск мест и маршрутов в Google Maps (оплата за вызов)",
         "tools.scope.mcp.read": "Видеть, какие инструменты Radient доступны вашему аккаунту",
         "tools.scope.pass.read": "Просматривать сведения об использовании и моделях Radient",
         "tools.scope.unknown": "Разрешение Radient",
@@ -7654,6 +7761,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.hub.desc": "Позволить вашему агенту искать, скачивать и публиковать агентов, навыки и команды",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "Позволить агенту искать места, маршруты и карты в Google Maps. Оплата за каждый вызов списывается с вашего кредитного баланса Radient по тарифам Google. Результаты показываются на экране и помечены как не подлежащие озвучиванию.",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.pass.desc": "Позволить вашему агенту просматривать данные об использовании Radient и доступные модели",
         "tools.tool.pass.name": "Использование аккаунта",
         "tools.tool.vault.desc": "Просматривать командные учётные данные и открывать их в Radient Console. Значения секретов никогда не попадают в диалог.",
@@ -7943,7 +8052,14 @@ window.__ModuleLoader__.load({
         "guard.announce.shared": "Согласие для Guard сохранено ({org}).",
         "guard.announce.sharingOn": "Передача данных Guard включена для новых ходов DeepSeek Harness.",
         "guard.announce.sharingOff": "Передача данных Guard выключена для новых ходов DeepSeek Harness.",
-        "guard.announce.stopped": "Передача данных Guard остановлена. С этого компьютера ничего не передаётся."
+        "guard.announce.stopped": "Передача данных Guard остановлена. С этого компьютера ничего не передаётся.",
+        "tools.saveAndAuthorize": "Сохранить и авторизовать",
+        "tools.scopeChangeWarning": "Изменение групп инструментов требует повторной OAuth-авторизации в Radient (включая Google Maps, если выбран Maps) и кратковременно переподключает Team Bridge и Agent Hub вместе с Maps. Вы можете вернуть прежние разрешения, чтобы восстановить предыдущий выбор без запроса в браузере.",
+        "tools.revertPermissions": "Вернуть разрешения",
+        "tools.revertedPermissions": "Предыдущие разрешения инструментов восстановлены.",
+        "tools.status.mapsGrantMismatch": "Несовпадение разрешения Maps",
+        "tools.status.mapsGrantMismatchBody": "Инструменты Google Maps всё ещё присутствуют в вашей авторизации Radient, хотя Maps выключен. Они заблокированы в DeepSeek Harness; отключите инструменты Radient, чтобы немедленно удалить сохранённую авторизацию, или повторите авторизацию без Maps.",
+        "tools.reason.mapsGrantMismatch": "Инструменты Maps заблокированы до отключения или повторной авторизации."
       },
       "vi": {
         "a11y.opensInConsole": "(mở trong Radient Console)",
@@ -8221,6 +8337,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "Đọc thông tin chi tiết của Guard",
         "tools.scope.hub.read": "Tìm kiếm trong Agent Hub",
         "tools.scope.hub.write": "Xuất bản lên Agent Hub",
+        "tools.scope.maps.read": "Tìm địa điểm và tuyến đường trên Google Maps (tính phí mỗi lượt gọi)",
         "tools.scope.mcp.read": "Xem được những công cụ Radient nào mà tài khoản của bạn có thể dùng",
         "tools.scope.pass.read": "Đọc lượng sử dụng và các mô hình Radient của bạn",
         "tools.scope.unknown": "Quyền Radient",
@@ -8257,6 +8374,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.hub.desc": "Cho phép tác nhân của bạn tìm kiếm, pull và xuất bản tác nhân, kỹ năng và nhóm.",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "Cho phép tác nhân của bạn tìm địa điểm, tuyến đường và bản đồ trên Google Maps. Tính phí mỗi lượt gọi từ số dư tín dụng Radient của bạn theo giá của Google. Kết quả hiển thị trên màn hình và được đánh dấu không đọc to.",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.pass.desc": "Cho phép tác nhân của bạn đọc lượng sử dụng và các mô hình khả dụng trên tài khoản Radient của bạn.",
         "tools.tool.pass.name": "Lượng sử dụng tài khoản",
         "tools.tool.vault.desc": "Xem thông tin xác thực của nhóm và mở chúng trong Radient Console. Giá trị bí mật không bao giờ xuất hiện trong cuộc trò chuyện.",
@@ -8545,7 +8664,14 @@ window.__ModuleLoader__.load({
         "guard.announce.shared": "Đã ghi nhận sự đồng ý với Guard cho {org}.",
         "guard.announce.sharingOn": "Đang bật chia sẻ cho các lượt mới trong DeepSeek Harness.",
         "guard.announce.sharingOff": "Đang tắt chia sẻ cho các lượt mới trong DeepSeek Harness.",
-        "guard.announce.stopped": "Đã ngừng chia sẻ Guard. Không có gì từ máy tính này đang được chia sẻ."
+        "guard.announce.stopped": "Đã ngừng chia sẻ Guard. Không có gì từ máy tính này đang được chia sẻ.",
+        "tools.saveAndAuthorize": "Lưu và cấp quyền",
+        "tools.scopeChangeWarning": "Thay đổi nhóm công cụ yêu cầu cấp quyền lại OAuth của Radient (bao gồm Google Maps khi chọn Maps) và kết nối lại trong giây lát Team Bridge và Agent Hub cùng với Maps. Bạn có thể hoàn tác quyền để khôi phục lựa chọn trước đó mà không cần hộp thoại trình duyệt.",
+        "tools.revertPermissions": "Hoàn tác quyền",
+        "tools.revertedPermissions": "Đã khôi phục quyền công cụ trước đó.",
+        "tools.status.mapsGrantMismatch": "Quyền Maps không khớp",
+        "tools.status.mapsGrantMismatchBody": "Các công cụ Google Maps vẫn còn trong quyền cấp của Radient khi Maps đang tắt. Chúng bị chặn trong DeepSeek Harness; hãy ngắt kết nối công cụ Radient để xóa ngay quyền đã lưu hoặc cấp quyền lại mà không chọn Maps.",
+        "tools.reason.mapsGrantMismatch": "Các công cụ Maps bị chặn cho đến khi ngắt kết nối hoặc cấp quyền lại."
       },
       "ur": {
         "a11y.opensInConsole": "(Radient Console میں کھلتا ہے)",
@@ -8830,6 +8956,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "Guard کے تجزیات پڑھیں",
         "tools.scope.hub.read": "Agent Hub پر تلاش کریں",
         "tools.scope.hub.write": "Agent Hub پر شائع کریں",
+        "tools.scope.maps.read": "Google Maps پر مقامات اور راستے تلاش کریں (فی کال چارج)",
         "tools.scope.mcp.read": "یہ دیکھیں کہ آپ کا اکاؤنٹ کن Radient ٹولز استعمال کر سکتا ہے",
         "tools.scope.pass.read": "آپ کا Radient استعمال اور ماڈلز پڑھیں",
         "tools.scope.unknown": "Radient کی اجازت",
@@ -8867,6 +8994,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.hub.desc": "اپنے ایجنٹ کو ایجنٹس، مہارتیں اور ٹیمیں تلاش کرنے، حاصل کرنے اور شائع کرنے دیں۔",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "اپنے ایجنٹ کو Google Maps پر مقامات، راستے اور نقشے تلاش کرنے دیں۔ آپ کے Radient کریڈٹ بیلنس سے فی کال Google کی شرحوں پر چارج کیا جاتا ہے۔ نتائج اسکرین پر دکھائے جاتے ہیں اور آواز میں نہ پڑھنے کے لیے نشان زد کیے جاتے ہیں۔",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.pass.desc": "اپنے ایجنٹ کو آپ کا Radient استعمال اور دستیاب ماڈلز پڑھنے دیں۔",
         "tools.tool.pass.name": "اکاؤنٹ کا استعمال",
         "tools.tool.vault.desc": "ٹیم کی اسنادیں دیکھیں اور انہیں Radient Console میں کھولیں۔ خفیہ قدریں کبھی بھی گفتگو میں داخل نہیں ہوتیں۔",
@@ -9157,7 +9286,14 @@ window.__ModuleLoader__.load({
         "guard.announce.shared": "{org} کے لیے Guard کی رضامندی ریکارڈ کر لی گئی۔",
         "guard.announce.sharingOn": "DeepSeek Harness کے نئے ٹرنز کے لیے شیئرنگ آن ہے۔",
         "guard.announce.sharingOff": "DeepSeek Harness کے نئے ٹرنز کے لیے شیئرنگ بند ہے۔",
-        "guard.announce.stopped": "Guard شیئرنگ بند ہو گئی۔ اس کمپیوٹر سے کچھ بھی شیئر نہیں کیا جا رہا۔"
+        "guard.announce.stopped": "Guard شیئرنگ بند ہو گئی۔ اس کمپیوٹر سے کچھ بھی شیئر نہیں کیا جا رہا۔",
+        "tools.saveAndAuthorize": "محفوظ کریں اور اجازت دیں",
+        "tools.scopeChangeWarning": "ٹول گروپ کی اجازتیں بدلنے کے لیے Radient OAuth کی دوبارہ اجازت درکار ہے (Maps منتخب ہونے پر Google Maps سمیت) اور اس سے Team Bridge اور Agent Hub کے ساتھ Maps بھی مختصر وقت کے لیے دوبارہ منسلک ہوتے ہیں۔ براؤزر کے پیغام کے بغیر پچھلی اجازتیں بحال کرنے کے لیے اجازتیں واپس کریں دبائیں۔",
+        "tools.revertPermissions": "اجازتیں واپس کریں",
+        "tools.revertedPermissions": "پچھلی ٹول اجازتیں بحال کر دی گئیں۔",
+        "tools.status.mapsGrantMismatch": "Maps اجازت میں عدم مطابقت",
+        "tools.status.mapsGrantMismatchBody": "Maps بند ہونے کے باوجود آپ کے Radient گرانٹ میں Google Maps ٹولز ابھی بھی موجود ہیں۔ وہ DeepSeek Harness میں بلاک ہیں؛ محفوظ گرانٹ فوراً صاف کرنے کے لیے Radient ٹولز منقطع کریں یا Maps کے بغیر دوبارہ اجازت دیں۔",
+        "tools.reason.mapsGrantMismatch": "منقطع ہونے یا دوبارہ اجازت دینے تک Maps ٹولز بلاک رہیں گے۔"
       },
       "hi": {
         "a11y.opensInConsole": "(Radient Console में खुलता है)",
@@ -9442,6 +9578,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "Guard इनसाइट्स पढ़ें",
         "tools.scope.hub.read": "Agent Hub खोजें",
         "tools.scope.hub.write": "Agent Hub पर प्रकाशित करें",
+        "tools.scope.maps.read": "Google Maps पर जगहें और मार्ग खोजें (प्रति कॉल शुल्क)",
         "tools.scope.mcp.read": "देखें कि आपका खाता किन Radient टूल का उपयोग कर सकता है",
         "tools.scope.pass.read": "आपका Radient उपयोग और मॉडल देखें",
         "tools.scope.unknown": "Radient अनुमति",
@@ -9479,6 +9616,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.hub.desc": "अपने एजेंट को एजेंट, कौशल और टीम खोजने, पुल करने और प्रकाशित करने दें।",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "अपने एजेंट को Google Maps पर जगहें, मार्ग और नक्शे खोजने दें। आपके Radient क्रेडिट बैलेंस से प्रति कॉल Google की दरों पर शुल्क लिया जाता है। परिणाम स्क्रीन पर दिखाए जाते हैं और उन्हें आवाज़ में न पढ़ने के लिए चिह्नित किया जाता है।",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.pass.desc": "अपने एजेंट को आपका Radient उपयोग और उपलब्ध मॉडल पढ़ने दें।",
         "tools.tool.pass.name": "खाते का उपयोग",
         "tools.tool.vault.desc": "टीम क्रेडेंशियल देखें और उन्हें Radient Console में खोलें। गुप्त मान कभी बातचीत में नहीं आते।",
@@ -9769,7 +9908,14 @@ window.__ModuleLoader__.load({
         "guard.announce.shared": "{org} के लिए Guard सहमति दर्ज कर ली गई है।",
         "guard.announce.sharingOn": "DeepSeek Harness के नए टर्न के लिए शेयरिंग चालू है।",
         "guard.announce.sharingOff": "DeepSeek Harness के नए टर्न के लिए शेयरिंग बंद है।",
-        "guard.announce.stopped": "Guard शेयरिंग बंद हो गई है। इस कंप्यूटर से कुछ भी शेयर नहीं किया जा रहा है।"
+        "guard.announce.stopped": "Guard शेयरिंग बंद हो गई है। इस कंप्यूटर से कुछ भी शेयर नहीं किया जा रहा है।",
+        "tools.saveAndAuthorize": "सहेजें और अधिकृत करें",
+        "tools.scopeChangeWarning": "टूल समूह की अनुमतियाँ बदलने के लिए Radient OAuth की पुनः अधिकृतता आवश्यक है (Maps चुने जाने पर Google Maps सहित) और इससे Team Bridge तथा Agent Hub के साथ Maps भी थोड़े समय के लिए पुनः कनेक्ट होते हैं। ब्राउज़र संकेत के बिना पिछली पसंद बहाल करने के लिए अनुमतियाँ वापस करें दबाएँ।",
+        "tools.revertPermissions": "अनुमतियाँ वापस करें",
+        "tools.revertedPermissions": "पिछली टूल अनुमतियाँ बहाल कर दी गई हैं।",
+        "tools.status.mapsGrantMismatch": "Maps अनुमति में बेमेल",
+        "tools.status.mapsGrantMismatchBody": "Maps बंद होने के बावजूद आपके Radient ग्रांट में Google Maps टूल अब भी मौजूद हैं। वे DeepSeek Harness में ब्लॉक हैं; सहेजे गए ग्रांट को तुरंत साफ करने के लिए Radient टूल डिस्कनेक्ट करें या Maps के बिना पुनः अधिकृत करें।",
+        "tools.reason.mapsGrantMismatch": "डिस्कनेक्ट या पुनः अधिकृत करने तक Maps टूल ब्लॉक रहेंगे।"
       },
       "ko": {
         "nav": "Radient",
@@ -9889,6 +10035,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "Guard 인사이트 조회",
         "tools.scope.hub.read": "Agent Hub 검색",
         "tools.scope.hub.write": "Agent Hub에 게시",
+        "tools.scope.maps.read": "Google Maps에서 장소 및 경로 검색(호출당 과금)",
         "tools.scope.pass.read": "Radient 사용량 및 모델 조회",
         "tools.scope.unknown": "Radient 권한",
         "tools.tool.bridge.name": "Team Bridge",
@@ -9898,6 +10045,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.guard.desc": "본인 또는 조직의 Guard 가드레일, 사용량, 진단 인사이트를 조회합니다.",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "에이전트가 Google Maps에서 장소, 경로 및 지도를 검색할 수 있게 합니다. 호출당 Google 요금이 Radient 크레딧 잔액에서 청구됩니다. 결과는 화면에 표시되며 음성으로 읽지 않도록 표시됩니다.",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.hub.desc": "에이전트가 에이전트, 스킬, 팀을 검색, 가져오기, 게시할 수 있게 합니다.",
         "tools.tool.pass.name": "계정 사용량",
         "tools.tool.pass.desc": "에이전트가 Radient 사용량과 사용 가능한 모델을 조회할 수 있게 합니다.",
@@ -10371,7 +10520,14 @@ window.__ModuleLoader__.load({
         "voice.test.effectiveThreshold": "적용 임계값 {threshold}",
         "voice.test.snr": "신호대잡음비(SNR) {snr} dB",
         "voice.test.voiced": "음성 길이 {seconds}초",
-        "voice.test.failed": "마이크를 테스트하지 못했습니다. 다시 시도하세요."
+        "voice.test.failed": "마이크를 테스트하지 못했습니다. 다시 시도하세요.",
+        "tools.saveAndAuthorize": "저장 및 권한 부여",
+        "tools.scopeChangeWarning": "도구 그룹 권한을 변경하려면 Radient OAuth 재권한 부여(Maps 선택 시 Google Maps 포함)가 필요하며 Maps와 함께 Team Bridge와 Agent Hub도 잠시 다시 연결됩니다. 권한 되돌리기를 선택하면 브라우저 안내 없이 이전 선택으로 복원할 수 있습니다.",
+        "tools.revertPermissions": "권한 되돌리기",
+        "tools.revertedPermissions": "이전 도구 권한을 복원했습니다.",
+        "tools.status.mapsGrantMismatch": "Maps 권한 불일치",
+        "tools.status.mapsGrantMismatchBody": "Maps가 꺼져 있는데도 Radient 권한에 Google Maps 도구가 남아 있습니다. DeepSeek Harness에서는 차단되지만, 저장된 권한을 즉시 지우려면 Radient 도구 연결을 끊거나 Maps 없이 다시 권한을 부여하세요.",
+        "tools.reason.mapsGrantMismatch": "연결을 끊거나 다시 권한을 부여할 때까지 Maps 도구가 차단됩니다."
       },
       "ar": {
         "a11y.opensInConsole": "(يفتح في Radient Console)",
@@ -10684,6 +10840,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "قراءة رؤى Guard",
         "tools.scope.hub.read": "البحث في Agent Hub",
         "tools.scope.hub.write": "النشر في Agent Hub",
+        "tools.scope.maps.read": "البحث عن الأماكن والمسارات على Google Maps (يتم الدفع لكل استدعاء)",
         "tools.scope.mcp.read": "معرفة أدوات Radient التي يمكن لحسابك استخدامها",
         "tools.scope.pass.read": "قراءة استخدامك ونماذجك في Radient",
         "tools.scope.unknown": "إذن من Radient",
@@ -10725,6 +10882,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.hub.desc": "اسمح لوكيلك بالبحث عن الوكلاء والمهارات والفرق وسحبها ونشرها.",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "اسمح لوكيلك بالبحث عن الأماكن والمسارات والخرائط على Google Maps. تُخصم رسوم كل استدعاء من رصيدك في Radient بأسعار Google. تُعرض النتائج على الشاشة وتوضع علامة عليها لعدم قراءتها بصوت عالٍ.",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.pass.desc": "اسمح لوكيلك بقراءة استخدامك في Radient والنماذج المتاحة.",
         "tools.tool.pass.name": "استخدام الحساب",
         "tools.tool.vault.desc": "عرض بيانات اعتماد الفريق وفتحها في Radient Console. لا تدخل القيم السرية إلى المحادثة مطلقًا.",
@@ -11023,7 +11182,14 @@ window.__ModuleLoader__.load({
         "guard.announce.shared": "تم تسجيل تفويض Guard: {org}.",
         "guard.announce.sharingOn": "المشاركة مفعّلة لأدوار DeepSeek Harness الجديدة.",
         "guard.announce.sharingOff": "المشاركة متوقفة عن أدوار DeepSeek Harness الجديدة.",
-        "guard.announce.stopped": "توقفت مشاركة Guard. لا يتم مشاركة أي شيء من هذا الجهاز."
+        "guard.announce.stopped": "توقفت مشاركة Guard. لا يتم مشاركة أي شيء من هذا الجهاز.",
+        "tools.saveAndAuthorize": "حفظ ومنح الإذن",
+        "tools.scopeChangeWarning": "يتطلب تغيير مجموعات الأدوات إعادة منح إذن OAuth في Radient (بما في ذلك Google Maps عند تحديد Maps) ويعيد اتصال Team Bridge وAgent Hub باختصار إلى جانب Maps. يمكنك استعادة الأذونات السابقة لإعادة اختيارك السابق دون مطالبة المتصفح.",
+        "tools.revertPermissions": "استعادة الأذونات السابقة",
+        "tools.revertedPermissions": "تمت استعادة أذونات الأدوات السابقة.",
+        "tools.status.mapsGrantMismatch": "عدم تطابق في إذن Maps",
+        "tools.status.mapsGrantMismatchBody": "لا تزال أدوات Google Maps موجودة في منح إذن Radient لديك بينما Maps متوقف. وهي محظورة في DeepSeek Harness؛ افصل أدوات Radient لمسح الإذن المحفوظ فورًا، أو أعد منح الإذن بدون Maps.",
+        "tools.reason.mapsGrantMismatch": "أدوات Maps محظورة حتى تقطع الاتصال أو تعيد منح الإذن."
       },
       "pt": {
         "a11y.opensInConsole": "(abre em Radient Console)",
@@ -11294,6 +11460,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "Ler insights do Guard",
         "tools.scope.hub.read": "Buscar no Agent Hub",
         "tools.scope.hub.write": "Publicar no Agent Hub",
+        "tools.scope.maps.read": "Buscar lugares e rotas no Google Maps (cobrado por chamada)",
         "tools.scope.mcp.read": "Ver quais ferramentas Radient sua conta pode usar",
         "tools.scope.pass.read": "Ler seu uso e modelos do Radient",
         "tools.scope.unknown": "Permissão do Radient",
@@ -11329,6 +11496,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.hub.desc": "Permita que seu agente busque, baixe e publique agentes, habilidades e equipes.",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "Permita que seu agente encontre lugares, rotas e mapas no Google Maps. Cobrado por chamada do seu saldo de créditos da Radient às taxas do Google. Os resultados são exibidos na tela e marcados para não serem lidos em voz alta.",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.pass.desc": "Permita que seu agente leia seu uso do Radient e os modelos disponíveis.",
         "tools.tool.pass.name": "Uso da conta",
         "tools.tool.vault.desc": "Veja as credenciais da equipe e abra em Radient Console. Os valores secretos nunca entram na conversa.",
@@ -11645,7 +11814,14 @@ window.__ModuleLoader__.load({
         "tools.status.connectedCount.other": "Seu agente pode usar {n} ferramentas Radient.",
         "voice.profiles.count.one": "{n} perfil de voz",
         "voice.profiles.count.many": "{n} perfis de voz",
-        "voice.profiles.count.other": "{n} perfis de voz"
+        "voice.profiles.count.other": "{n} perfis de voz",
+        "tools.saveAndAuthorize": "Salvar e autorizar",
+        "tools.scopeChangeWarning": "Alterar os grupos de ferramentas exige nova autorização OAuth do Radient (incluindo Google Maps quando Maps estiver selecionado) e reconecta brevemente Team Bridge e Agent Hub além do Maps. Você pode reverter permissões para restaurar a seleção anterior sem aviso do navegador.",
+        "tools.revertPermissions": "Reverter permissões",
+        "tools.revertedPermissions": "Permissões anteriores das ferramentas restauradas.",
+        "tools.status.mapsGrantMismatch": "Divergência de permissão do Maps",
+        "tools.status.mapsGrantMismatchBody": "As ferramentas do Google Maps ainda estão na sua autorização do Radient enquanto o Maps está desativado. Elas estão bloqueadas no DeepSeek Harness; desconecte as ferramentas do Radient para limpar a autorização salva imediatamente ou autorize novamente sem Maps.",
+        "tools.reason.mapsGrantMismatch": "As ferramentas do Maps ficam bloqueadas até desconectar ou autorizar novamente."
       },
       "uk": {
         "a11y.opensInConsole": "(відкривається в Radient Console)",
@@ -11916,6 +12092,7 @@ window.__ModuleLoader__.load({
         "tools.scope.guard.read": "Переглядати аналітику Guard",
         "tools.scope.hub.read": "Шукати в Agent Hub",
         "tools.scope.hub.write": "Публікувати в Agent Hub",
+        "tools.scope.maps.read": "Пошук місць і маршрутів у Google Maps (оплата за виклик)",
         "tools.scope.mcp.read": "Бачити, які інструменти Radient може використовувати ваш обліковий запис",
         "tools.scope.pass.read": "Переглядати дані про використання Radient та моделі",
         "tools.scope.unknown": "Дозвіл Radient",
@@ -11951,6 +12128,8 @@ window.__ModuleLoader__.load({
         "tools.tool.guard.name": "Guard",
         "tools.tool.hub.desc": "Дозволити агенту шукати, отримувати та публікувати агентів, навички та команди.",
         "tools.tool.hub.name": "Agent Hub",
+        "tools.tool.maps.desc": "Дозволити агенту знаходити місця, маршрути й карти в Google Maps. Плата за кожен виклик стягується з вашого кредитного балансу Radient за тарифами Google. Результати показуються на екрані та позначені як такі, що не озвучуються.",
+        "tools.tool.maps.name": "Radient Maps",
         "tools.tool.pass.desc": "Дозволити агенту читати дані про використання Radient та доступні моделі.",
         "tools.tool.pass.name": "Використання облікового запису",
         "tools.tool.vault.desc": "Переглядати командні облікові дані та відкривати їх у Radient Console. Секретні значення ніколи не потрапляють у чат.",
@@ -12277,7 +12456,14 @@ window.__ModuleLoader__.load({
         "voice.profiles.count.one": "{n} голосовий профіль",
         "voice.profiles.count.few": "{n} голосові профілі",
         "voice.profiles.count.many": "{n} голосових профілів",
-        "voice.profiles.count.other": "{n} голосового профілю"
+        "voice.profiles.count.other": "{n} голосового профілю",
+        "tools.saveAndAuthorize": "Зберегти й авторизувати",
+        "tools.scopeChangeWarning": "Зміна груп інструментів потребує повторної OAuth-авторизації в Radient (включно з Google Maps, якщо вибрано Maps) і короткочасно перепідключає Team Bridge та Agent Hub разом із Maps. Ви можете повернути попередні дозволи, щоб відновити попередній вибір без запиту в браузері.",
+        "tools.revertPermissions": "Повернути попередні дозволи",
+        "tools.revertedPermissions": "Попередні дозволи інструментів відновлено.",
+        "tools.status.mapsGrantMismatch": "Розбіжність дозволу Maps",
+        "tools.status.mapsGrantMismatchBody": "Інструменти Google Maps усе ще присутні у вашій авторизації Radient, хоча Maps вимкнено. Їх заблоковано в DeepSeek Harness; відключіть інструменти Radient, щоб негайно видалити збережену авторизацію, або авторизуйтеся знову без Maps.",
+        "tools.reason.mapsGrantMismatch": "Інструменти Maps заблоковано до відключення або повторної авторизації."
       }
     }
     const EN = RADIENT_LOCALES.en

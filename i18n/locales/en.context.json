@@ -1209,6 +1209,10 @@
     "role": "Hosted MCP tools & scopes",
     "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
   },
+  "tools.scope.maps.read": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact. Google Maps brand is never localized; paid-per-call scope note must stay explicit."
+  },
   "tools.scope.mcp.read": {
     "role": "Hosted MCP tools & scopes",
     "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
@@ -1359,6 +1363,14 @@
   "tools.tool.hub.name": {
     "role": "Hosted MCP tools & scopes",
     "note": "Permission/connection copy for Radient Hosted MCP tools. Keep disconnect vs sign-out distinctions and granted-permission meaning exact."
+  },
+  "tools.tool.maps.desc": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "UI label in Settings > Tools (not model instructions). Keep 'Google Maps' and 'Radient' untranslated; state billing from credit balance at Google's rates and not-read-aloud guidance without adding new billing policy."
+  },
+  "tools.tool.maps.name": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Tool group brand name in Settings > Tools. Keep 'Radient Maps' in Latin script (allowlisted identical); do not add billing text here."
   },
   "tools.tool.pass.desc": {
     "role": "Hosted MCP tools & scopes",
@@ -2668,5 +2680,33 @@
   "guard.announce.stopped": {
     "role": "Guard security telemetry consent",
     "note": "Security/consent critical: Guard telemetry opt-in/opt-out copy. Never soften consent scope, device scope, or opt-out meaning."
+  },
+  "tools.saveAndAuthorize": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Settings > Tools consent/revocation status or action. Keep Radient, Google Maps, Team Bridge, Agent Hub and DeepSeek Harness brand names verbatim; no placeholders."
+  },
+  "tools.scopeChangeWarning": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Settings > Tools consent/revocation status or action. Keep Radient, Google Maps, Team Bridge, Agent Hub and DeepSeek Harness brand names verbatim; no placeholders."
+  },
+  "tools.revertPermissions": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Settings > Tools consent/revocation status or action. Keep Radient, Google Maps, Team Bridge, Agent Hub and DeepSeek Harness brand names verbatim; no placeholders."
+  },
+  "tools.revertedPermissions": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Settings > Tools consent/revocation status or action. Keep Radient, Google Maps, Team Bridge, Agent Hub and DeepSeek Harness brand names verbatim; no placeholders."
+  },
+  "tools.status.mapsGrantMismatch": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Settings > Tools consent/revocation status or action. Keep Radient, Google Maps, Team Bridge, Agent Hub and DeepSeek Harness brand names verbatim; no placeholders."
+  },
+  "tools.status.mapsGrantMismatchBody": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Settings > Tools consent/revocation status or action. Keep Radient, Google Maps, Team Bridge, Agent Hub and DeepSeek Harness brand names verbatim; no placeholders."
+  },
+  "tools.reason.mapsGrantMismatch": {
+    "role": "Hosted MCP tools & scopes",
+    "note": "Settings > Tools consent/revocation status or action. Keep Radient, Google Maps, Team Bridge, Agent Hub and DeepSeek Harness brand names verbatim; no placeholders."
   }
 }

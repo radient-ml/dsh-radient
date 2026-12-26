@@ -281,6 +281,7 @@
   "tools.scope.guard.read": "Read Guard insights",
   "tools.scope.hub.read": "Search Agent Hub",
   "tools.scope.hub.write": "Publish to Agent Hub",
+  "tools.scope.maps.read": "Find places and routes on Google Maps (billed per call)",
   "tools.scope.mcp.read": "See which Radient tools your account can use",
   "tools.scope.pass.read": "Read your Radient usage and models",
   "tools.scope.unknown": "Radient permission",
@@ -318,6 +319,8 @@
   "tools.tool.guard.name": "Guard",
   "tools.tool.hub.desc": "Let your agent search, pull, and publish agents, skills, and teams.",
   "tools.tool.hub.name": "Agent Hub",
+  "tools.tool.maps.desc": "Let your agent find places, routes and maps on Google Maps. Billed per call from your Radient credit balance at Google's rates. Results appear on screen and are marked not to be read aloud.",
+  "tools.tool.maps.name": "Radient Maps",
   "tools.tool.pass.desc": "Let your agent read your Radient usage and available models.",
   "tools.tool.pass.name": "Account usage",
   "tools.tool.vault.desc": "See team credentials and open them in Radient Console. Secret values never enter the conversation.",
@@ -608,5 +611,12 @@
   "guard.announce.shared": "Guard consent recorded for {org}.",
   "guard.announce.sharingOn": "Sharing is on for new DeepSeek Harness turns.",
   "guard.announce.sharingOff": "Sharing is off for new DeepSeek Harness turns.",
-  "guard.announce.stopped": "Guard sharing stopped. Nothing from this computer is being shared."
+  "guard.announce.stopped": "Guard sharing stopped. Nothing from this computer is being shared.",
+  "tools.saveAndAuthorize": "Save & Authorize",
+  "tools.scopeChangeWarning": "Changing tool-group permissions requires Radient OAuth re-authorization (including Google Maps when Maps is selected) and briefly reconnects Team Bridge and Agent Hub as well as Maps. You can revert permissions to restore your previous selection without a browser prompt.",
+  "tools.revertPermissions": "Revert permissions",
+  "tools.revertedPermissions": "Previous tool permissions restored.",
+  "tools.status.mapsGrantMismatch": "Maps grant mismatch",
+  "tools.status.mapsGrantMismatchBody": "Google Maps tools are still present on your Radient grant while Maps is turned off. They are blocked in DeepSeek Harness; disconnect Radient tools to clear the stored grant immediately, or re-authorize without Maps.",
+  "tools.reason.mapsGrantMismatch": "Maps tools are blocked until you disconnect or re-authorize."
 }

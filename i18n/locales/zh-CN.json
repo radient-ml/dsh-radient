@@ -173,6 +173,7 @@
   "tools.scope.guard.read": "读取Guard洞察",
   "tools.scope.hub.read": "搜索Agent Hub",
   "tools.scope.hub.write": "发布到Agent Hub",
+  "tools.scope.maps.read": "在Google Maps上查找地点和路线（按次计费）",
   "tools.scope.mcp.read": "查看你的账户可使用的Radient工具",
   "tools.scope.pass.read": "读取你的Radient用量和模型",
   "tools.scope.unknown": "Radient权限",
@@ -208,6 +209,8 @@
   "tools.tool.guard.name": "Guard",
   "tools.tool.hub.desc": "让你的智能体搜索、拉取和发布智能体、技能和团队。",
   "tools.tool.hub.name": "Agent Hub",
+  "tools.tool.maps.desc": "让你的智能体在Google Maps上查找地点、路线和地图。按次从你的Radient信用余额按Google费率计费。结果显示在屏幕上，并标记为不朗读。",
+  "tools.tool.maps.name": "Radient Maps",
   "tools.tool.pass.desc": "让你的智能体读取你的Radient用量和可用模型。",
   "tools.tool.pass.name": "账户用量",
   "tools.tool.vault.desc": "查看团队凭据并在Radient Console中打开。机密值绝不会进入对话。",
@@ -598,5 +601,12 @@
   "tools.permissionsCount.other": "已请求{n}个工具的权限",
   "tools.status.connectedCount.other": "你的智能体可以使用{n}个Radient工具。",
   "hub.results.other": "{n}个项目",
-  "voice.profiles.count.other": "{n}个声纹档案"
+  "voice.profiles.count.other": "{n}个声纹档案",
+  "tools.saveAndAuthorize": "保存并授权",
+  "tools.scopeChangeWarning": "更改工具组权限需要重新进行 Radient OAuth 授权（选择 Maps 时包括 Google Maps），并会短暂重新连接 Team Bridge、Agent Hub 以及 Maps。你可以恢复权限以还原之前的选择，而无需浏览器提示。",
+  "tools.revertPermissions": "恢复权限",
+  "tools.revertedPermissions": "已恢复之前的工具权限。",
+  "tools.status.mapsGrantMismatch": "Maps 授权不一致",
+  "tools.status.mapsGrantMismatchBody": "在 Maps 关闭的情况下，你的 Radient 授权中仍包含 Google Maps 工具。这些工具已在 DeepSeek Harness 中被拦截；请断开 Radient 工具连接以立即清除已保存的授权，或不勾选 Maps 重新授权。",
+  "tools.reason.mapsGrantMismatch": "在断开连接或重新授权之前，Maps 工具一直处于拦截状态。"
 }
